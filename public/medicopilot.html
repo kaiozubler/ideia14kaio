@@ -21426,8 +21426,17 @@ let rxSelected = [];
                                                               cf.on('transcription-error', handleDailyTranscriptionError);
                                                               cf.on('transcription-message', handleDailyTranscriptionMessage);
                                                               cf.on('camera-error', (ev)=>{
-                                                                const type = ev && ev.error && (ev.error.type || ev.errorMsg || ev.error.msg || ev.error.message);
-                                                                const raw = ev && (ev.errorMsg || (ev.error && (ev.error.message || ev.error.msg))) || '';
+                                                                // No Daily, ev.errorMsg é um objeto ({errorMsg, audioOk, videoOk}), não
+                                                                // texto — concatenar direto mostrava "[object Object]" na tela de erro.
+                                                                const txt = v => (typeof v==='string' ? v : (v && typeof v==='object' && typeof v.errorMsg==='string') ? v.errorMsg : '');
+                                                                const type = ev && ev.error && (ev.error.type || txt(ev.errorMsg) || ev.error.msg || ev.error.message);
+                                                                const raw = (ev && (txt(ev.errorMsg) || (ev.error && (ev.error.msg || ev.error.message)))) || '';
+                                                                // iPadOS se apresenta como Mac; o toque denuncia. No iOS todo navegador
+                                                                // (Chrome incluso) usa o WebKit, que só libera câmera se o app tiver
+                                                                // permissão nos Ajustes do sistema e guarda a negação até recarregar.
+                                                                const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+                                                                const appNav = /CriOS/.test(navigator.userAgent) ? 'Chrome' : /FxiOS/.test(navigator.userAgent) ? 'Firefox' : /EdgiOS/.test(navigator.userAgent) ? 'Edge' : 'Safari';
+                                                                const disp = /iPad/.test(navigator.userAgent) || /Macintosh/.test(navigator.userAgent) ? 'iPad' : 'iPhone';
                                                                 let msg;
                                                                 switch(type){
                                                                   case 'cam-in-use':
@@ -21443,7 +21452,13 @@ let rxSelected = [];
                                                                     break;
                                                                   case 'permissions':
                                                                   case 'PERMISSION_DENIED':
-                                                                    msg = 'Permissão de câmera/microfone negada. Habilite o acesso nas configurações do navegador para este site.';
+                                                                    if(isIOS){
+                                                                      msg = 'Permissão de câmera/microfone negada.<br>No '+disp+', abra <b>Ajustes › '+appNav+'</b> e ative <b>Câmera</b> e <b>Microfone</b>. '
+                                                                        + (appNav==='Safari' ? 'Em seguida, toque em <b>aA › Ajustes do Site</b> e permita câmera e microfone. ' : '')
+                                                                        + 'Depois <b>recarregue a página</b> e permita quando o navegador perguntar.';
+                                                                    }else{
+                                                                      msg = 'Permissão de câmera/microfone negada. Habilite o acesso nas configurações do navegador para este site.';
+                                                                    }
                                                                     break;
                                                                   case 'not-found':
                                                                   case 'DEVICE_NOT_FOUND':
@@ -21458,7 +21473,8 @@ let rxSelected = [];
                                                                   default:
                                                                     msg = 'Não foi possível acessar a câmera ou o microfone.<br>Verifique as permissões do navegador para este site.';
                                                                 }
-                                                                const detail = raw && String(raw)!==String(type) ? '<br><span style="opacity:.7;font-size:12px">'+String(raw)+'</span>' : '';
+                                                                const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+                                                                const detail = raw && String(raw)!==String(type) ? '<br><span style="opacity:.7;font-size:12px">'+esc(raw)+'</span>' : '';
                                                                 vcSetError(msg+detail);
                                                               });
                                                               cf.on('error', (ev)=>{
