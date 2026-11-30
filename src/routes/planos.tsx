@@ -69,16 +69,16 @@ export const Route = createFileRoute("/planos")({
     search.origem === "cadastro" ? { origem: "cadastro" } : {},
   head: () => ({
     meta: [
-      { title: "Planos e preços | MediCopilot" },
+      { title: "Planos e preços do MediCopilot | Prontuário com IA para médicos" },
       {
         name: "description",
         content:
-          "Escolha um plano pronto ou monte a assinatura do jeito que a sua clínica precisa.",
+          "Planos do MediCopilot para médicos e clínicas: prontuário com IA, copiloto de consulta, receitas assinadas digitalmente e WhatsApp. Escolha um plano ou monte o seu.",
       },
-      { property: "og:title", content: "Planos e preços | MediCopilot" },
+      { property: "og:title", content: "Planos e preços do MediCopilot | Prontuário com IA para médicos" },
       {
         property: "og:description",
-        content: "Escolha um plano pronto ou monte a assinatura do jeito que a sua clínica precisa.",
+        content: "Planos do MediCopilot para médicos e clínicas: prontuário com IA, copiloto de consulta, receitas assinadas digitalmente e WhatsApp. Escolha um plano ou monte o seu.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
