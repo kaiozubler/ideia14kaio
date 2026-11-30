@@ -828,30 +828,39 @@ export type Database = {
       base_conhecimento_sistema_itens: {
         Row: {
           ativo: boolean
+          chave: string | null
           conteudo: string
           created_at: string
+          hash: string | null
           id: string
           ordem: number
+          origem: string
           tags: string[]
           titulo: string
           updated_at: string
         }
         Insert: {
           ativo?: boolean
+          chave?: string | null
           conteudo: string
           created_at?: string
+          hash?: string | null
           id?: string
           ordem?: number
+          origem?: string
           tags?: string[]
           titulo: string
           updated_at?: string
         }
         Update: {
           ativo?: boolean
+          chave?: string | null
           conteudo?: string
           created_at?: string
+          hash?: string | null
           id?: string
           ordem?: number
+          origem?: string
           tags?: string[]
           titulo?: string
           updated_at?: string
@@ -5340,6 +5349,7 @@ export type Database = {
         }
         Returns: Json
       }
+      ajuda_sem_acento: { Args: { t: string }; Returns: string }
       aplicar_agendamentos_assinatura: { Args: never; Returns: undefined }
       atendimento_etapas_garantir: {
         Args: never
