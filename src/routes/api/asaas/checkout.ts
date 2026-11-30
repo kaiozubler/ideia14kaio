@@ -31,7 +31,7 @@ import {
 // /api/asaas/webhook (evento CHECKOUT_PAID). O retorno desta rota só serve
 // pra montar o link; ver https://docs.asaas.com/docs/checkout-asaas.
 
-const BodySchema = z.object({ contratacaoId: z.string().uuid() });
+const BodySchema = z.object({ contratacaoId: z.string().max(200) });
 
 function somenteDigitos(valor: string): string {
   return valor.replace(/\D/g, "");
@@ -45,11 +45,16 @@ export const Route = createFileRoute("/api/asaas/checkout")({
         const body = BodySchema.safeParse(json);
         if (!body.success) return Response.json({ error: "payload inválido" }, { status: 400 });
 
+        // Só quem criou a contratação tem a referência assinada.
+        const { idDaReferencia } = await import("@/lib/contratacao/ref.server");
+        const contratacaoId = idDaReferencia(body.data.contratacaoId);
+        if (!contratacaoId) return Response.json({ error: "contratação não encontrada" }, { status: 404 });
+
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { data: contratacao, error: erroBusca } = await supabaseAdmin
           .from("contratacoes")
           .select("*")
-          .eq("id", body.data.contratacaoId)
+          .eq("id", contratacaoId)
           .single();
 
         if (erroBusca || !contratacao) {

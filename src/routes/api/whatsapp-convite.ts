@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { getUserIdFromRequest } from "@/lib/signature/requestAuth.server";
 
 const GRAPH_BASE = "https://graph.facebook.com/v20.0";
 
@@ -15,13 +16,19 @@ export const Route = createFileRoute("/api/whatsapp-convite")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const userId = await getUserIdFromRequest(request);
+        if (!userId) return Response.json({ enviado: false, motivo: "nao_autenticado" }, { status: 401 });
         let body: Body;
         try {
           body = (await request.json()) as Body;
         } catch {
           return new Response("Invalid JSON", { status: 400 });
         }
-        const medicoId = body.id_medico;
+        // O convite sai sempre pela conta de quem está logado, nunca por um id enviado no corpo.
+        if (body.id_medico && body.id_medico !== userId) {
+          return Response.json({ enviado: false, motivo: "proibido" }, { status: 403 });
+        }
+        const medicoId = userId;
         const pacienteId = body.paciente_id;
         if (!medicoId || !pacienteId) {
           return Response.json({ enviado: false, motivo: "faltam_dados" }, { status: 400 });

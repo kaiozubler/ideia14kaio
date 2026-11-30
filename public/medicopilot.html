@@ -10296,8 +10296,8 @@ showAtendList();
                                                             async function iaAnalisarArquivoExame(file,paciente){
                                                               const base64=await iaFileToBase64(file);
                                                               const r=await fetch('/api/analisar-exame',{
-                                                                method:'POST',headers:{'Content-Type':'application/json'},
-                                                                body:JSON.stringify({arquivo:{nome:file.name,mime:file.type||'application/pdf',base64},paciente:paciente||null,user_id:(currentUser&&currentUser.id)||null})
+                                                                method:'POST',headers:Object.assign({'Content-Type':'application/json'},await (async()=>{try{const c=window.sb||window.__sb||(typeof sb!=='undefined'?sb:null);const r=c?await c.auth.getSession():null;const t=r&&r.data&&r.data.session?r.data.session.access_token:null;return t?{Authorization:'Bearer '+t}:{};}catch(e){return {};}})()),
+                                                                body:JSON.stringify({arquivo:{nome:file.name,mime:file.type||'application/pdf',base64},paciente:paciente||null})
                                                               });
                                                               if(!r.ok)throw new Error(await r.text());
                                                               return r.json();
@@ -13807,7 +13807,7 @@ if((patientAge==='—'||patientCpf==='—')&&att.paciente_id){
 async function iaAssistEnviarConviteWhatsapp(action){
   try{
     const r=await fetch('/api/whatsapp-convite',{
-      method:'POST',headers:{'Content-Type':'application/json'},
+      method:'POST',headers:Object.assign({'Content-Type':'application/json'},await (async()=>{try{const c=window.sb||window.__sb||(typeof sb!=='undefined'?sb:null);const r=c?await c.auth.getSession():null;const t=r&&r.data&&r.data.session?r.data.session.access_token:null;return t?{Authorization:'Bearer '+t}:{};}catch(e){return {};}})()),
       body:JSON.stringify({id_medico:iaAssistUserId(),paciente_id:action.paciente_id})
     });
     const d=await r.json();

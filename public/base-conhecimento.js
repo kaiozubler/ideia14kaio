@@ -129,9 +129,11 @@
   async function sugerirDescricaoBase(baseId, itensInseridos) {
     const sb = sbc(); if (!sb) return;
     try {
+      const { data: sess } = await sb.auth.getSession();
+      const tk = sess && sess.session ? sess.session.access_token : null;
       const res = await fetch("/api/base-conhecimento/gerar-metadados", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: Object.assign({ "Content-Type": "application/json" }, tk ? { Authorization: "Bearer " + tk } : {}),
         body: JSON.stringify({
           chunks: itensInseridos.slice(0, 6).map((it) => ({ id: it.id, conteudo: it.conteudo })),
         }),

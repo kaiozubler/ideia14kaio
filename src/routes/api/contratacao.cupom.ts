@@ -33,7 +33,7 @@ const PreviaSchema = z.object({
 });
 
 const BodySchema = z.union([
-  z.object({ id: z.string().uuid(), codigo: codigo.nullable() }),
+  z.object({ id: z.string().max(200), codigo: codigo.nullable() }),
   z.object({ previa: PreviaSchema, codigo }),
 ]);
 
@@ -84,10 +84,13 @@ export const Route = createFileRoute("/api/contratacao/cupom")({
           }
         }
 
+        const { idDaReferencia } = await import("@/lib/contratacao/ref.server");
+        const contratacaoId = idDaReferencia(body.data.id);
+        if (!contratacaoId) return Response.json({ error: "contratação não encontrada" }, { status: 404 });
         const { data: c, error } = await db
           .from("contratacoes")
           .select(COLUNAS_CONTRATACAO_CUPOM)
-          .eq("id", body.data.id)
+          .eq("id", contratacaoId)
           .maybeSingle();
         if (error) {
           console.error("[contratacao:cupom]", error.message);

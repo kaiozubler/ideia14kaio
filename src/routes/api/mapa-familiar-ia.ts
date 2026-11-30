@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { getUserIdFromRequest } from "@/lib/signature/requestAuth.server";
 import { createClient } from "@supabase/supabase-js";
 
 import { GEMINI_MODEL } from "@/lib/ia/provedor.server";
@@ -77,6 +78,9 @@ export const Route = createFileRoute("/api/mapa-familiar-ia")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        if (!(await getUserIdFromRequest(request))) {
+          return Response.json({ error: "unauthorized" }, { status: 401 });
+        }
         const apiKey = process.env.LOVABLE_API_KEY;
         if (!apiKey) return Response.json({ error: "missing_api_key" }, { status: 500 });
 

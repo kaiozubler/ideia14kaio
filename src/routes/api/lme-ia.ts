@@ -139,7 +139,10 @@ export const Route = createFileRoute("/api/lme-ia")({
 
         try {
           if (action === "chat") {
-            const history = (body.messages ?? []).slice(-14);
+            const history = (Array.isArray(body.messages) ? body.messages : [])
+              .filter((m) => (m?.role === "user" || m?.role === "assistant") && typeof m.content === "string")
+              .map((m) => ({ role: m.role, content: m.content }))
+              .slice(-14);
             const text = await callGateway(
               [
                 { role: "system", content: SYSTEM_CHAT },

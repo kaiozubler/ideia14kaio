@@ -7,6 +7,7 @@ import {
   precoMensalNoServidor,
   type ConfiguracaoPlano,
 } from "@/lib/plans/config";
+import { idDaReferencia, referenciaContratacao } from "@/lib/contratacao/ref.server";
 
 // Persiste o fluxo de compra (/planos → /contratacao/*) na tabela
 // `contratacoes` (ver supabase/migrations/20260922150000_contratacoes.sql).
@@ -57,7 +58,7 @@ const CriarSchema = z.object({
 });
 
 const AtualizarSchema = z.object({
-  id: z.string().uuid(),
+  id: z.string().max(200),
   plano: z.enum(["basic", "pro", "enterprise"]).optional(),
   medicos: z.number().int().min(0).optional(),
   secretarias: z.number().int().min(0).optional(),
@@ -117,14 +118,16 @@ export const Route = createFileRoute("/api/contratacao")({
           console.error("[contratacao:criar]", error?.message);
           return Response.json({ error: "não foi possível salvar" }, { status: 500 });
         }
-        return Response.json({ id: data.id });
+        return Response.json({ id: referenciaContratacao(data.id) });
       },
 
       PATCH: async ({ request }) => {
         const json = await request.json().catch(() => null);
         const body = AtualizarSchema.safeParse(json);
         if (!body.success) return Response.json({ error: "payload inválido" }, { status: 400 });
-        const d = body.data;
+        const contratacaoId = idDaReferencia(body.data.id);
+        if (!contratacaoId) return Response.json({ error: "contratação não encontrada" }, { status: 404 });
+        const d = { ...body.data, id: contratacaoId };
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const updates: Record<string, unknown> = {};

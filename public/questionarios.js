@@ -685,7 +685,7 @@
     if (a.kind === "termo") {
       try {
         const res = await fetch("/api/termos/gerar-ia", {
-          method: "POST", headers: { "Content-Type": "application/json" },
+          method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, await (async()=>{try{const c=window.sb||window.__sb||(typeof sb!=='undefined'?sb:null);const r=c?await c.auth.getSession():null;const t=r&&r.data&&r.data.session?r.data.session.access_token:null;return t?{Authorization:'Bearer '+t}:{};}catch(e){return {};}})()),
           body: JSON.stringify({ observacao: a.obs }),
         });
         if (!res.ok) throw new Error(await res.text());
@@ -705,7 +705,7 @@
 
     try {
       const res = await fetch("/api/questionarios/gerar-ia", {
-        method: "POST", headers: { "Content-Type": "application/json" },
+        method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, await (async()=>{try{const c=window.sb||window.__sb||(typeof sb!=='undefined'?sb:null);const r=c?await c.auth.getSession():null;const t=r&&r.data&&r.data.session?r.data.session.access_token:null;return t?{Authorization:'Bearer '+t}:{};}catch(e){return {};}})()),
         body: JSON.stringify({ observacao: a.obs }),
       });
       if (!res.ok) throw new Error(await res.text());

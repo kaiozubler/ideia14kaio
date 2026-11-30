@@ -413,8 +413,16 @@ export const Route = createFileRoute("/api/chat-ia")({
             // sempre junto, para nenhum modelo tratar histórico antigo como atual.
             const text = await chamar(
               [
-                { role: "system", content: sys + "\n\n---\n" + regrasTemporais(dataHojeBrasilia()) },
-                { role: "user", content: usr },
+                // O modelo de anamnese do médico entra como instrução do usuário,
+                // nunca como mensagem de sistema: o sistema fica fixo no servidor.
+                {
+                  role: "system",
+                  content:
+                    "Você redige a anamnese de uma consulta médica em português do Brasil, seguindo o modelo " +
+                    "e as instruções do médico enviados na mensagem do usuário, usando somente os dados recebidos." +
+                    "\n\n---\n" + regrasTemporais(dataHojeBrasilia()),
+                },
+                { role: "user", content: "MODELO E INSTRUÇÕES DO MÉDICO:\n" + sys + "\n\n---\nDADOS DA CONSULTA:\n" + usr },
               ],
             );
             return Response.json({ reply: text });

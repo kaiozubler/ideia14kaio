@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { getUserIdFromRequest } from "@/lib/signature/requestAuth.server";
 import { gerarDescricaoBase, type ChunkEntrada } from "@/lib/base-conhecimento/gerar.server";
 
 type Body = {
@@ -17,6 +18,9 @@ export const Route = createFileRoute("/api/base-conhecimento/gerar-metadados")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        if (!(await getUserIdFromRequest(request))) {
+          return Response.json({ error: "unauthorized" }, { status: 401 });
+        }
         let body: Body;
         try {
           body = (await request.json()) as Body;

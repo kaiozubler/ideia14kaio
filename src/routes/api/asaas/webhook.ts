@@ -81,11 +81,12 @@ export const Route = createFileRoute("/api/asaas/webhook")({
     handlers: {
       POST: async ({ request }) => {
         const tokenEsperado = process.env["ASAAS_WEBHOOK_TOKEN"];
-        if (tokenEsperado) {
-          const tokenRecebido = request.headers.get("asaas-access-token");
-          if (tokenRecebido !== tokenEsperado) {
-            return Response.json({ error: "token inválido" }, { status: 401 });
-          }
+        if (!tokenEsperado) {
+          console.error("[asaas:webhook] ASAAS_WEBHOOK_TOKEN não configurado — evento recusado");
+          return Response.json({ error: "webhook não configurado" }, { status: 503 });
+        }
+        if (request.headers.get("asaas-access-token") !== tokenEsperado) {
+          return Response.json({ error: "token inválido" }, { status: 401 });
         }
 
         const corpo = (await request.json().catch(() => null)) as EventoAsaas | null;

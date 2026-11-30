@@ -41,7 +41,10 @@ type Db = (typeof import("@/integrations/supabase/client.server"))["supabaseAdmi
 // Confirma que a chamada realmente veio da Meta (HMAC-SHA256 do corpo com o App Secret).
 async function verifySignature(req: Request, rawBody: string): Promise<boolean> {
   const appSecret = process.env.WHATSAPP_APP_SECRET;
-  if (!appSecret) return true; // segredo não configurado — mantém comportamento anterior
+  if (!appSecret) {
+    console.error("[whatsapp-webhook] WHATSAPP_APP_SECRET não configurado — mensagem recusada");
+    return false;
+  }
   const signature = req.headers.get("x-hub-signature-256");
   if (!signature) return false;
   const key = await crypto.subtle.importKey(

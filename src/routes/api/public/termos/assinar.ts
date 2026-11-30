@@ -99,7 +99,17 @@ export const Route = createFileRoute("/api/public/termos/assinar")({
 
           // Localiza (por CPF) ou cria o paciente, igual ao fluxo de formulários,
           // pra vincular a assinatura ao prontuário.
-          let pacienteIdResolvido: string | null = body.paciente_id || null;
+          let pacienteIdResolvido: string | null = null;
+          if (body.paciente_id) {
+            // Só aceita o paciente do link se ele pertencer ao dono do termo.
+            const { data: dono } = await supabaseAdmin
+              .from("pacientes")
+              .select("paciente_id")
+              .eq("paciente_id", body.paciente_id)
+              .eq("user_id", termo.user_id)
+              .maybeSingle();
+            pacienteIdResolvido = dono?.paciente_id ?? null;
+          }
           if (!pacienteIdResolvido && cpfDigits.length === 11) {
             const { data: existente } = await supabaseAdmin
               .from("pacientes")

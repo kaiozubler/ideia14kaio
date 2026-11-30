@@ -3,20 +3,21 @@ import { createFileRoute } from "@tanstack/react-router";
 /**
  * Dispara os avisos automáticos de consulta (confirmação de agendamento e
  * lembrete X horas antes) pelo WhatsApp de cada clínica conectada.
- * Mesmo esquema de autenticação de /api/public/hooks/sync-tuss (header
- * apikey). Agendar a cada 15 minutos, por exemplo com pg_cron + pg_net:
+ * Autenticado pelo segredo COMUNICACAO_HOOK_SECRET (header Authorization). Agendar a cada 15 minutos, por exemplo com pg_cron + pg_net:
  *
  *   select cron.schedule('comunicacao-lembretes', '*\/15 * * * *', $$
  *     select net.http_post(
  *       url := 'https://<app>/api/public/hooks/comunicacao-lembretes',
- *       headers := jsonb_build_object('apikey', '<SUPABASE_PUBLISHABLE_KEY>')
+ *       headers := jsonb_build_object('Authorization', 'Bearer <COMUNICACAO_HOOK_SECRET>')
  *     );
  *   $$);
  */
 async function handle(request: Request) {
-  const apikey = request.headers.get("apikey") || request.headers.get("x-api-key");
-  const expected = process.env.SUPABASE_PUBLISHABLE_KEY;
-  if (!expected || apikey !== expected) {
+  // Segredo próprio do agendador (nunca a chave pública do app).
+  const auth = request.headers.get("authorization") || "";
+  const recebido = auth.startsWith("Bearer ") ? auth.slice(7) : request.headers.get("x-hook-secret");
+  const expected = process.env.COMUNICACAO_HOOK_SECRET;
+  if (!expected || !recebido || recebido !== expected) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
   try {

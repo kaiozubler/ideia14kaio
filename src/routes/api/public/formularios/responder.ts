@@ -219,7 +219,17 @@ export const Route = createFileRoute("/api/public/formularios/responder")({
           // (mesmo dono do formulário) — habilita ligar a resposta ao
           // paciente certo, mesmo quando o link foi enviado sem o parâmetro
           // ?p= (compartilhamento avulso/em massa, WhatsApp, impressão etc.).
-          let pacienteIdResolvido: string | null = body.paciente_id || null;
+          let pacienteIdResolvido: string | null = null;
+          if (body.paciente_id && !form.anonimo) {
+            // Só aceita o paciente do link se ele pertencer ao dono do formulário.
+            const { data: dono } = await supabaseAdmin
+              .from("pacientes")
+              .select("paciente_id")
+              .eq("paciente_id", body.paciente_id)
+              .eq("user_id", form.user_id)
+              .maybeSingle();
+            pacienteIdResolvido = dono?.paciente_id ?? null;
+          }
           if (!form.anonimo && !pacienteIdResolvido && cpfDigits.length === 11) {
             const { data: pac, error: pacErr } = await supabaseAdmin
               .from("pacientes")
