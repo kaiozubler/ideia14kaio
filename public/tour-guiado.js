@@ -14,7 +14,7 @@
       {alvo:'#atd-search-input',titulo:'Buscar no quadro',texto:'Filtre os cartões pelo nome do paciente.'},
       {alvo:'#atd-period-select',titulo:'Período',texto:'Veja hoje, a semana, o mês ou um intervalo personalizado.'},
       {alvo:'#s-atendimentos .atd-bar button[onclick*="encaixe"]',titulo:'Encaixe',texto:'Para o paciente que chegou sem agendamento: ele entra direto no quadro.'},
-      {alvo:'#s-atendimentos .atd-bar button[onclick*="iniciarNovoAtendimento"]',medico:true,titulo:'Iniciar atendimento',texto:'Escolha o paciente e abra a consulta com o copiloto de IA.'},
+      {alvo:'#s-atendimentos .atd-bar .atd-iniciar-btn',medico:true,titulo:'Iniciar atendimento',texto:'Escolha o paciente e abra a consulta com o copiloto de IA.'},
       {alvo:'.ia-assist-launcher',titulo:'Assistente IA',texto:'Peça em linguagem natural, por exemplo "agende a Maria amanhã às 14h".'},
       {alvo:'#nav-tour',titulo:'Reveja quando quiser',texto:'Cada tela tem seu próprio tour. Clique aqui para abri-lo de novo ou recomeçar do início.'}
     ]},
