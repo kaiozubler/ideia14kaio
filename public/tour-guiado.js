@@ -36,7 +36,7 @@
     ]},
     consulta:{nome:'Consulta',pronto:'#atend-novo-view #pront-area',passos:[
       {titulo:'Consulta em andamento',texto:'À esquerda, o prontuário; à direita, o copiloto de IA. Tudo é salvo como rascunho automaticamente.'},
-      {alvo:'#atd-triagem-box',titulo:'Triagem do dia',texto:'Se houve triagem, ela aparece aqui para inserir no prontuário.'},
+      {alvo:'#bubbles-layer',titulo:'Agenda e triagem',texto:'Atendimento vindo da agenda: logo abaixo do resumo, o copiloto mostra os dados do agendamento e da triagem, e o chat da IA já conhece os dois.'},
       {alvo:'#pront-area',titulo:'Prontuário',texto:'Escreva a evolução. Use a barra para negrito, itálico e nota interna (grifada em amarelo).'},
       {alvo:'#listen-btn',titulo:'Escutar',texto:'Grava e transcreve a consulta em tempo real para a IA acompanhar.'},
       {alvo:'#trans-bar',titulo:'Transcrição',texto:'Acompanhe o que está sendo captado. Expanda para ler tudo.'},

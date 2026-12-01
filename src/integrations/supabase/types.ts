@@ -1470,6 +1470,11 @@ export type Database = {
           started_at: string
           title: string | null
           updated_at: string
+          agendado_para: string | null
+          agendamento_id: string | null
+          chegada_em: string | null
+          situacao: string | null
+          triagem_id: string | null
         }
         Insert: {
           acao?: string | null
@@ -1486,6 +1491,11 @@ export type Database = {
           started_at?: string
           title?: string | null
           updated_at?: string
+          agendado_para?: string | null
+          agendamento_id?: string | null
+          chegada_em?: string | null
+          situacao?: string | null
+          triagem_id?: string | null
         }
         Update: {
           acao?: string | null
@@ -1502,6 +1512,11 @@ export type Database = {
           started_at?: string
           title?: string | null
           updated_at?: string
+          agendado_para?: string | null
+          agendamento_id?: string | null
+          chegada_em?: string | null
+          situacao?: string | null
+          triagem_id?: string | null
         }
         Relationships: [
           {
@@ -4962,6 +4977,7 @@ export type Database = {
           spo2: number | null
           temperatura: number | null
           updated_at: string
+          consulta_id: string | null
         }
         Insert: {
           agendamento_id?: string | null
@@ -4990,6 +5006,7 @@ export type Database = {
           spo2?: number | null
           temperatura?: number | null
           updated_at?: string
+          consulta_id?: string | null
         }
         Update: {
           agendamento_id?: string | null
@@ -5018,6 +5035,7 @@ export type Database = {
           spo2?: number | null
           temperatura?: number | null
           updated_at?: string
+          consulta_id?: string | null
         }
         Relationships: [
           {
