@@ -1031,10 +1031,13 @@ async function runTool(name: string, args: Record<string, any>, ctx: ToolCtx): P
     case "consultar_agenda_hoje": {
       if (!medicoId) return { erro: "Usuário não identificado na sessão." };
       const { start, end } = localDayRange();
+      // Atendimentos pré-criados pela agenda (situacao agendado/triado) ainda
+      // não começaram: contam só quando o médico dá entrada.
       const { data: atendidos } = await db
         .from("consulta")
         .select("id,started_at,ended_at,acao,title")
         .eq("id_medico", medicoId)
+        .is("situacao", null)
         .gte("started_at", start.toISOString())
         .lt("started_at", end.toISOString());
       const { data: agenda } = await db

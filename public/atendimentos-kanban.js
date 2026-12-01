@@ -707,10 +707,11 @@
     openPatient(c.pacienteId);
   }
 
-  // Paciente entrou no consultório: abre direto um atendimento (não o
-  // cadastro). Se já houver um atendimento em andamento deste mesmo paciente,
-  // retoma-o; em teleconsulta, abre também a chamada de vídeo da sala do
-  // agendamento (a mesma enviada ao paciente).
+  // Paciente entrou no consultório: abre direto o atendimento do card (o que
+  // a agenda/encaixe já criou, com agenda e triagem). Se já houver um
+  // atendimento em andamento deste mesmo paciente, retoma-o; sem atendimento
+  // vinculado, abre um novo. Em teleconsulta, abre também a chamada de vídeo
+  // da sala do agendamento (a mesma enviada ao paciente).
   async function abrirAtendimento(c) {
     if (!c.pacienteId || typeof openPatient !== "function" || typeof showNovoAtend !== "function") {
       abrirProntuario(c);
@@ -725,12 +726,23 @@
       await openPatient(c.pacienteId);
       if (typeof currentPatient === "undefined" || !currentPatient || String(currentPatient.id) !== pid) return;
       openTab("atendimentos", null);
-      showNovoAtend();
+      const consultaId = await consultaDoCard(c);
+      const abriu = consultaId && typeof window.abrirAtendimentoDaConsulta === "function" && (await window.abrirAtendimentoDaConsulta(consultaId));
+      if (!abriu) showNovoAtend();
     }
     if (c.modalidade === "video" && typeof openVideoCall === "function") {
       const jaNaChamada = window.__vcJoined && String(window.__vcActivePatientId) === pid;
       if (!jaNaChamada) openVideoCall();
     }
+  }
+
+  // Atendimento (consulta) pré-criado do card: vínculo gravado pelo banco no
+  // card ou, antes do card existir, o do agendamento.
+  async function consultaDoCard(c) {
+    if (c.f && c.f.consulta_id) return c.f.consulta_id;
+    if (!c.ag || !ehMedico()) return null;
+    const { data } = await db().from("consulta").select("id").eq("agendamento_id", c.ag.id).maybeSingle();
+    return (data && data.id) || null;
   }
 
   /* ---------- modais ---------- */
@@ -1723,6 +1735,7 @@
     alertasTriagem,
     novaTriagem,
     inserirTriagem,
+    triagemTexto,
     alternarTriagem() {
       S.triagemAberta = !S.triagemAberta;
       const el = $("atd-triagem-box");
