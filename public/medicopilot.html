@@ -826,6 +826,10 @@
                                                       .tl-type.cadastro{background:#fef8e1;color:#7a5c00;border:0.5px solid #f3dfa0}
                                                       .tl-type.anexo{background:#f5effe;color:#5a2da1;border:0.5px solid #d0b5f7}
                                                       .tl-type.questionario{background:#e6fbf6;color:#0d7d6f;border:0.5px solid #a7e8dc}
+                                                      /* Movimentações gravadas pelo banco (agenda, kanban, triagem) */
+                                                      .tl-type.agenda{background:#eff6ff;color:#1d4ed8;border:0.5px solid #bfdbfe}
+                                                      .tl-type.recepcao{background:#f1f5f9;color:#334155;border:0.5px solid #cbd5e1}
+                                                      .tl-type.triagem{background:#f5f3ff;color:#6d28d9;border:0.5px solid #ddd6fe}
 
                                                       /* INDICADORES */
                                                       .kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
@@ -854,7 +858,7 @@
                                     .rx-doc-periodo{padding:8px 10px;border:1px solid var(--n150);border-radius:8px;font-size:12.5px;background:var(--n50);color:var(--n700)}
                                     .rx-doc-periodo:focus{outline:none;border-color:var(--g500);background:var(--white)}
                                                 .rx-doc-card{background:var(--white);border:0.5px solid var(--n150);border-radius:var(--r12);overflow:hidden}
-                                                .rx-doc-head,.rx-doc-row{display:grid;grid-template-columns:170px 1fr 150px 120px 150px;gap:10px;align-items:center;padding:11px 16px}
+                                                .rx-doc-head,.rx-doc-row{display:grid;grid-template-columns:170px 1fr 150px 120px 164px;gap:10px;align-items:center;padding:11px 16px}
                                                 .rx-doc-head{font-size:10px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--n400);border-bottom:0.5px solid var(--n150)}
                                                 .rx-doc-row{border-bottom:0.5px solid var(--n150);font-size:12.5px;color:var(--n700)}
                                                 .rx-doc-row:last-child{border-bottom:none}
@@ -10779,15 +10783,15 @@ showAtendList();
                                                             /* ========== TIMELINE ========== */
                                                             function renderTimeline(){
                                                               const el=document.getElementById('timeline-list');if(!el)return;
-                                                              const labelMap={atend:'Atendimento',exame:'Exame',cadastro:'Cadastro',anexo:'Anexo',receita:'Receita',questionario:'Formulário'};
+                                                              const labelMap={atend:'Atendimento',exame:'Exame',cadastro:'Cadastro',anexo:'Anexo',receita:'Receita',questionario:'Formulário',agenda:'Agenda',recepcao:'Recepção',triagem:'Triagem'};
                                                               el.innerHTML='<div class="tl-wrap">'+timelineEvents.map(ev=>`
                                                                 <div class="tl-item">
                                                                   <div class="tl-left"><div class="tl-dot ${ev.type==='atend'?'filled':''}"></div><div class="tl-line"></div></div>
                                                                   <div class="tl-right">
                                                                     <div class="tl-date">${ev.date}</div>
                                                                     <div class="tl-card">
-                                                                      <div class="tl-card-title"><i class="ti ${ev.icon}"></i>${ev.title}<span class="tl-type ${ev.type}">${labelMap[ev.type]||ev.type}</span></div>
-                                                                      <div class="tl-card-sub">${ev.sub}</div>
+                                                                      <div class="tl-card-title"><i class="ti ${ev.icon}"></i>${iaEscHtml(ev.title||'')}<span class="tl-type ${ev.type}">${labelMap[ev.type]||ev.type}</span></div>
+                                                                      <div class="tl-card-sub">${iaEscHtml(ev.sub||'')}</div>
                                                                       ${ev.refType==='questionario_resposta'&&ev.refId?`<button type="button" onclick="window.mostrarRespostaQuestionario&&window.mostrarRespostaQuestionario('${ev.refId}')" style="margin-top:8px;padding:4px 10px;border-radius:10px;border:1px solid rgba(203,213,225,.8);background:rgba(255,255,255,.7);color:#0d9488;font-size:11.5px;font-weight:600;cursor:pointer">Ver resposta →</button>`:''}
                                                                     </div>
                                                                   </div>
@@ -17296,6 +17300,10 @@ let rxSelected = [];
                                                               // Receita de uso contínuo: marcada pelo médico; só vale na
                                                               // receita comum (openReceitaPDF ignora nos demais tipos).
                                                               const usoContinuo = !!document.getElementById('rx-uso-continuo-toggle')?.checked;
+                                                              // Estado do formulário de cada item, gravado no conteúdo do
+                                                              // documento para o atalho "Reemitir" recarregar a receita sem perda.
+                                                              items.forEach((it, i) => { if (rxSelected[i]) { const e = JSON.parse(JSON.stringify(rxSelected[i])); delete e.uid; it.editor = e; } });
+                                                              formulaItems.forEach((f, i) => { if (formulasValidas[i]) { const e = JSON.parse(JSON.stringify(formulasValidas[i])); delete e.uid; f.editor = e; } });
 
                                                               // Salva no atalho "Últimas receitas emitidas" (histórico local do
                                                               // médico) para reuso rápido na próxima vez que este modal abrir.
@@ -20072,6 +20080,7 @@ let rxSelected = [];
                                                         <button class="ra-btn" title="Baixar" onclick="baixarDocumento('${d.id}')"><i class="ti ti-download"></i></button>
                                                         <button class="ra-btn" title="Forçar assinatura digital" onclick="forcarAssinatura('${d.id}')"><i class="ti ti-signature"></i></button>
                                                         <button class="ra-btn" title="Forçar envio por WhatsApp" onclick="forcarEnvioWhatsapp('${d.id}')"><i class="ti ti-brand-whatsapp"></i></button>
+                                                        ${d.tipo === 'receita' ? `<button class="ra-btn" title="Reemitir: nova receita com os mesmos medicamentos, posologia e paciente" onclick="reemitirReceita('${d.id}')"><i class="ti ti-repeat"></i></button>` : ''}
                                                       </span>
                                                     </div>`;
                                                   }).join('');
@@ -20352,6 +20361,7 @@ let rxSelected = [];
                                                         <button class="ra-btn" title="Baixar" onclick="baixarDocumento('${id}')"><i class="ti ti-download"></i></button>
                                                         <button class="ra-btn" title="Forçar assinatura digital" onclick="rhAtalho('assinar','${id}')"><i class="ti ti-signature"></i></button>
                                                         <button class="ra-btn" title="Forçar envio por WhatsApp" onclick="rhAtalho('whatsapp','${id}')"><i class="ti ti-brand-whatsapp"></i></button>
+                                                        <button class="ra-btn" title="Reemitir: nova receita com os mesmos medicamentos, posologia e paciente" onclick="fecharHistoricoReceitas();reemitirReceita('${id}', true)"><i class="ti ti-repeat"></i></button>
                                                       </span>
                                                     </div>`;
                                                   }).join('');
@@ -20368,6 +20378,98 @@ let rxSelected = [];
                                                     return;
                                                   }
                                                   if (acao === 'whatsapp') { _rhVoltar = true; forcarEnvioWhatsapp(id); }
+                                                }
+
+                                                /* ========== REEMITIR RECEITA ==========
+                                                   Abre "Emitir receita" já preenchido com os medicamentos, fórmulas,
+                                                   posologia, paciente e a marcação de uso contínuo de uma receita
+                                                   anterior. O médico revisa e emite: sai uma receita NOVA (nova data,
+                                                   nova verificação/assinatura, novo registro), passando por todas as
+                                                   checagens da emissão normal. A receita anterior não é alterada.
+                                                   Receitas emitidas antes do campo `editor` são reconstruídas a partir
+                                                   do que foi impresso. */
+                                                function _reemitMed(m) {
+                                                  if (m.editor) return Object.assign(JSON.parse(JSON.stringify(m.editor)), { quantidade: m.quantidade || m.editor.quantidade || '' });
+                                                  return {
+                                                    nome_comercial: m.nome || '', composicao: m.composicao || '',
+                                                    apresentacao: m.apresentacao || '', apresentacoes: m.apresentacao ? [m.apresentacao] : [],
+                                                    posologia: m.posologia || '', quantidade: m.quantidade || '',
+                                                    duracao_tipo: m.duracao_tipo || '', duracao_valor: m.duracao_valor || '',
+                                                    is_generico: false, fabricantes: [], fabricante: '', id_substancia: null,
+                                                    substancias: Array.isArray(m.substancias) ? m.substancias : undefined,
+                                                  };
+                                                }
+                                                function _reemitQtd(txt) {
+                                                  const m = /^\s*([\d.,]+)\s*(.*)$/.exec(String(txt || ''));
+                                                  return m ? { valor: m[1], unidade: m[2].trim() } : { valor: '', unidade: String(txt || '').trim() };
+                                                }
+                                                function _reemitFormula(f) {
+                                                  const nova = rxNovaFormula();
+                                                  if (f.editor) {
+                                                    const e = JSON.parse(JSON.stringify(f.editor));
+                                                    e.uid = rxUid();
+                                                    e.componentes = (e.componentes || []).map(c => Object.assign({}, c, { uid: rxUid() }));
+                                                    if (!e.componentes.length) e.componentes = [rxNovoComponente()];
+                                                    return Object.assign(nova, e);
+                                                  }
+                                                  const formas = (typeof RX_FORMULA_FORMAS !== 'undefined') ? RX_FORMULA_FORMAS : [];
+                                                  const forma = f.forma_farmaceutica || '';
+                                                  if (forma) {
+                                                    if (formas.includes(forma)) nova.forma_farmaceutica = forma;
+                                                    else { nova.forma_farmaceutica = 'outro'; nova.forma_farmaceutica_outro = forma; }
+                                                  }
+                                                  nova.nome_formula = f.nome || '';
+                                                  const comps = (f.componentes || []).map(c => {
+                                                    const q = _reemitQtd(c.quantidade);
+                                                    return Object.assign(rxNovoComponente(), { substancia_id: c.substancia_id || null, substancia_nome: c.nome || '', qtd_valor: q.valor, qtd_unidade: q.unidade || 'mg', obs_tecnica: c.obs_tecnica || '' });
+                                                  });
+                                                  if (comps.length) nova.componentes = comps;
+                                                  if (f.veiculo) { nova.veiculo_base = 'outro'; nova.veiculo_base_outro = f.veiculo; }
+                                                  const qm = _reemitQtd(f.quantidade_manipular);
+                                                  if (qm.valor) { nova.qtd_manipular_valor = qm.valor; nova.qtd_manipular_unidade = qm.unidade || nova.qtd_manipular_unidade; }
+                                                  nova.via_administracao = f.via_administracao || '';
+                                                  nova.posologia = f.posologia || '';
+                                                  const dur = /^\s*([\d.,]+)\s*(dias|semanas|meses)\s*$/i.exec(f.duracao || '');
+                                                  if (dur) { nova.duracao_tipo = dur[2].toLowerCase(); nova.duracao_valor = dur[1]; }
+                                                  nova.obs_paciente = f.obs_paciente || '';
+                                                  nova.obs_farmacia = f.obs_farmacia || '';
+                                                  nova.rotulo_personalizado = f.rotulo_personalizado || '';
+                                                  nova.controle_manipulacao = !!f.controle_manipulacao;
+                                                  nova.permitir_substituicao = !!f.permitir_substituicao;
+                                                  return nova;
+                                                }
+
+                                                async function reemitirReceita(id, daConsulta) {
+                                                  const d = documentosGerados.find(x => x.id === id);
+                                                  if (!d || d.tipo !== 'receita') return;
+                                                  const c = d.conteudo || {};
+                                                  const meds = c.medicamentos || [];
+                                                  const formulas = c.formulas || [];
+                                                  if (!meds.length && !formulas.length) { showToast && showToast('Esta receita não guardou os medicamentos para reemitir', 'warn'); return; }
+
+                                                  // Paciente: o da consulta aberta (fluxo do atendimento) ou, fora
+                                                  // dela, o cadastro do paciente da receita (fluxo avulso).
+                                                  const naConsulta = !!(daConsulta && currentPatient && d.paciente_id && currentPatient.id === d.paciente_id);
+                                                  let paciente = null;
+                                                  if (!naConsulta) {
+                                                    if (!d.paciente_id) { showToast && showToast('Receita sem paciente cadastrado: emita pelo botão "Gerar documento"', 'warn'); return; }
+                                                    const { data: pacRow, error } = await sb.from('pacientes').select('*').eq('paciente_id', d.paciente_id).maybeSingle();
+                                                    if (error || !pacRow) { showToast && showToast('Não foi possível carregar o paciente desta receita', 'error'); return; }
+                                                    paciente = mapPatientRow(pacRow);
+                                                  }
+
+                                                  closeModal();
+                                                  rxIsAvulsa = !naConsulta;
+                                                  await openReceita();
+                                                  rxManualPatient = paciente; // openReceita não mexe nele; rxEmitir usa no fluxo avulso
+                                                  rxSelected = meds.map(_reemitMed).map(m => Object.assign(m, { uid: rxUid() })).map(rxCompletarDuracao);
+                                                  rxFormulas = formulas.map(_reemitFormula);
+                                                  const chk = document.getElementById('rx-uso-continuo-toggle');
+                                                  if (chk) chk.checked = c.uso_continuo === true;
+                                                  if (!meds.length && formulas.length) rxSwitchTab('formula');
+                                                  rxRenderSelected();
+                                                  rxRenderFormulas();
+                                                  showToast && showToast('Receita de ' + fmtDocDataHora(d.created_at) + ' carregada — revise e clique em "Emitir receita"', 'success');
                                                 }
 
                                                 /* Salva no histórico (upload do PDF + linha na tabela) qualquer documento
