@@ -1781,6 +1781,17 @@
                                                         box-shadow:0 8px 20px -8px rgba(16,185,129,.5),inset 0 1px 0 rgba(255,255,255,.4);
                                                       }
                                                       .btn.primary:hover{background:linear-gradient(135deg,#10b981,#059669)}
+                                                      /* Atalho de vídeo dentro do botão "Iniciar atendimento" */
+                                                      .atd-iniciar-btn{padding-right:6px}
+                                                      .atd-video-chip{
+                                                        display:inline-flex;align-items:center;justify-content:center;
+                                                        width:26px;height:26px;margin-left:6px;border-radius:999px;
+                                                        background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.35);
+                                                        color:#fff;cursor:pointer;transition:background .15s,transform .15s;
+                                                      }
+                                                      .atd-video-chip i{font-size:14px;margin:0}
+                                                      .atd-video-chip:hover{background:rgba(255,255,255,.38);transform:scale(1.06)}
+                                                      .atd-video-chip:focus-visible{outline:2px solid #fff;outline-offset:1px}
                                                       .btn.ghost{background:rgba(16,185,129,.12);border-color:rgba(16,185,129,.3);color:#047857}
 
                                                       /* Inputs / selects — glass field */
@@ -2650,8 +2661,17 @@
                 <button class="btn" onclick="AK.encaixe()" title="Paciente que chegou sem agendamento">
                   <i class="ti ti-clock-plus"></i> Encaixe
                 </button>
-                <button class="btn primary" onclick="iniciarNovoAtendimento()">
+                <button class="btn primary atd-iniciar-btn" onclick="iniciarNovoAtendimento()">
                   <i class="ti ti-plus"></i> Iniciar atendimento
+                  <span
+                    class="atd-video-chip"
+                    role="button"
+                    tabindex="0"
+                    title="Iniciar por vídeo (copia o link da chamada)"
+                    aria-label="Iniciar atendimento por vídeo e copiar o link da chamada"
+                    onclick="event.stopPropagation();iniciarAtendimentoVideo()"
+                    onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();iniciarAtendimentoVideo()}"
+                  ><i class="ti ti-video"></i></span>
                 </button>
                 <select class="atd-period-select" id="atd-period-select" onchange="setKanbanFilter(this.value)">
                   <option value="hoje" selected>Hoje</option>
@@ -20522,6 +20542,33 @@ let rxSelected = [];
                                                               document.getElementById('d-pais').value='Brasil';
                                                             }
 
+                                                            // Ícone de câmera dentro de "Iniciar atendimento": abre um atendimento
+                                                            // novo já com a videochamada (sala nova) e copia o link do paciente.
+                                                            // A cópia é pedida ainda dentro do clique, com o texto chegando por
+                                                            // promessa (ClipboardItem), porque o Safari/iPad recusa escrever na
+                                                            // área de transferência depois da espera pela criação da sala.
+                                                            function iniciarAtendimentoVideo(){
+                                                              let entregar, falhar;
+                                                              const linkPromise=new Promise((res,rej)=>{entregar=res;falhar=rej;});
+                                                              const timer=setTimeout(()=>{ window.__vcOnRoomReady=null; falhar(new Error('sala não criada')); },30000);
+                                                              window.__vcOnRoomReady=room=>{ clearTimeout(timer); entregar(linkVideoPaciente(room&&room.url)); };
+                                                              let copia;
+                                                              try{
+                                                                if(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write){
+                                                                  copia=navigator.clipboard.write([new ClipboardItem({'text/plain':linkPromise.then(t=>new Blob([t],{type:'text/plain'}))})]);
+                                                                }else{
+                                                                  copia=linkPromise.then(t=>navigator.clipboard.writeText(t));
+                                                                }
+                                                              }catch(e){ copia=Promise.reject(e); }
+                                                              copia.then(
+                                                                ()=>{ showToast&&showToast('Link da chamada copiado','success'); },
+                                                                ()=>{ linkPromise.then(t=>{ if(t) window.prompt('Copie o link da teleconsulta:',t); }).catch(()=>{}); }
+                                                              );
+                                                              iniciarNovoAtendimento();
+                                                              window.__vcForceNewRoom=true;
+                                                              openVideoCall().catch(e=>console.warn('openVideoCall falhou:',e));
+                                                            }
+
                                                             function iniciarNovoAtendimento(){
                                                               currentPatient={id:null,name:'',init:'',dob:'',tel:'',conv:'Particular',sus:'—',cpf:'',end:'',email:'',mae:'',pai:'',nasc:'',sexo:'Feminino',medico:'',ocup:'',dadosClinicos:''};
                                                               atendimentos=[];exames=[];timelineEvents=[];currentResumoProntuario='';
@@ -21688,6 +21735,12 @@ let rxSelected = [];
                                                                 if(!window.DailyIframe){ throw new Error('SDK do Daily não carregou. Verifique sua conexão e recarregue a página.'); }
                                                                 const copyTxt=document.getElementById('vc-copy-url-txt');
                                                                 if(copyTxt) copyTxt.textContent=linkVideoPaciente(window.__vcRoom.url);
+                                                                // Quem abriu a chamada pode querer o link assim que a sala existir
+                                                                // (atalho de vídeo do "Iniciar atendimento" copia na hora).
+                                                                if(typeof window.__vcOnRoomReady==='function'){
+                                                                  const f=window.__vcOnRoomReady; window.__vcOnRoomReady=null;
+                                                                  try{ f(window.__vcRoom); }catch(e){ console.warn('__vcOnRoomReady falhou:',e); }
+                                                                }
 
                                                                 if(sub) sub.textContent='Carregando câmera e microfone…';
                                                                 const cf=window.DailyIframe.createCallObject({
@@ -21718,6 +21771,7 @@ let rxSelected = [];
                                                                 if(sub) sub.textContent='Confira sua câmera e microfone antes de entrar na sala.';
                                                                 if(joinBtn) joinBtn.disabled=false;
                                                               }catch(e){
+                                                                window.__vcOnRoomReady=null;
                                                                 vcSetError('Não foi possível preparar a sala.<br><span style="opacity:.8;font-size:12px">'+String((e&&e.message)||e)+'</span>');
                                                               }
                                                             }
