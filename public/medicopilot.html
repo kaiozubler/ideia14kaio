@@ -1807,6 +1807,16 @@
                                                       .atd-video-chip i{font-size:14px;margin:0}
                                                       .atd-video-chip:hover{background:rgba(255,255,255,.38);transform:scale(1.06)}
                                                       .atd-video-chip:focus-visible{outline:2px solid #fff;outline-offset:1px}
+                                                      /* Seletor de paciente ao iniciar atendimento */
+                                                      .ia-sel-lista{margin-top:10px;max-height:300px;overflow:auto}
+                                                      .ia-sel-msg{font-size:12px;color:var(--n400);padding:8px 2px}
+                                                      .ia-sel-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 11px;margin-bottom:6px;
+                                                        border:0.5px solid var(--n200);border-radius:12px;background:rgba(255,255,255,.75);cursor:pointer;font:inherit}
+                                                      .ia-sel-item:hover,.ia-sel-item:focus-visible{background:rgba(16,185,129,.08);border-color:rgba(16,185,129,.4);outline:none}
+                                                      .ia-sel-item .ia-sel-av{width:30px;height:30px;border-radius:999px;display:flex;align-items:center;justify-content:center;
+                                                        background:rgba(16,185,129,.14);color:#047857;font-size:15px;flex-shrink:0}
+                                                      .ia-sel-item b{display:block;font-size:13px;color:#0f172a;font-weight:600}
+                                                      .ia-sel-item small{display:block;font-size:11px;color:var(--n400);margin-top:1px}
                                                       .btn.ghost{background:rgba(16,185,129,.12);border-color:rgba(16,185,129,.3);color:#047857}
 
                                                       /* Inputs / selects — glass field */
@@ -2676,7 +2686,7 @@
                 <button class="btn" onclick="AK.encaixe()" title="Paciente que chegou sem agendamento">
                   <i class="ti ti-clock-plus"></i> Encaixe
                 </button>
-                <button class="btn primary atd-iniciar-btn" onclick="iniciarNovoAtendimento()">
+                <button class="btn primary atd-iniciar-btn" onclick="abrirSeletorAtendimento('presencial')">
                   <i class="ti ti-plus"></i> Iniciar atendimento
                   <span
                     class="atd-video-chip"
@@ -2684,8 +2694,8 @@
                     tabindex="0"
                     title="Iniciar por vídeo (copia o link da chamada)"
                     aria-label="Iniciar atendimento por vídeo e copiar o link da chamada"
-                    onclick="event.stopPropagation();iniciarAtendimentoVideo()"
-                    onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();iniciarAtendimentoVideo()}"
+                    onclick="event.stopPropagation();abrirSeletorAtendimento('video')"
+                    onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();abrirSeletorAtendimento('video')}"
                   ><i class="ti ti-video"></i></span>
                 </button>
                 <select class="atd-period-select" id="atd-period-select" onchange="setKanbanFilter(this.value)">
@@ -5068,6 +5078,38 @@
         </div>
       </div>
       <!-- IDENTIFICAR PACIENTE (atendimento iniciado sem paciente vinculado) -->
+      <!-- INICIAR ATENDIMENTO: escolher paciente (presencial ou vídeo) -->
+      <div class="modal" id="m-iniciar-atendimento" style="display:none;width:520px">
+        <div class="mhd">
+          <span class="mhd-title" id="ia-sel-titulo"><i class="ti ti-stethoscope"></i> Iniciar atendimento</span
+          ><button class="mclose" onclick="closeModal()"><i class="ti ti-x"></i></button>
+        </div>
+        <div class="mbody">
+          <p style="font-size:12.5px;color:var(--n400);margin:0 0 12px">
+            Busque o paciente pelo nome ou pelo CPF e selecione para iniciar.
+          </p>
+          <div class="form-grid">
+            <div class="fld wide">
+              <label>Nome</label>
+              <input type="text" id="ia-sel-nome" placeholder="Nome do paciente" autocomplete="off"
+                oninput="seletorAtendBuscar()" onkeydown="seletorAtendTecla(event)" />
+            </div>
+            <div class="fld wide">
+              <label>CPF</label>
+              <input type="text" id="ia-sel-cpf" placeholder="000.000.000-00" maxlength="14" inputmode="numeric" autocomplete="off"
+                oninput="this.value=formatCPF(this.value);seletorAtendBuscar()" onkeydown="seletorAtendTecla(event)" />
+            </div>
+          </div>
+          <div id="ia-sel-lista" class="ia-sel-lista"></div>
+        </div>
+        <div class="mfoot">
+          <button class="btn" onclick="closeModal()">Cancelar</button>
+          <button class="btn primary" onclick="seletorAtendSemVinculo()">
+            <i class="ti ti-user-plus"></i> Iniciar atendimento sem vínculo (Novo paciente)
+          </button>
+        </div>
+      </div>
+
       <div class="modal" id="m-identificar-paciente" style="display:none">
         <div class="mhd">
           <span class="mhd-title">Identificar paciente</span
@@ -20736,12 +20778,101 @@ let rxSelected = [];
                                                               document.getElementById('d-pais').value='Brasil';
                                                             }
 
-                                                            // Ícone de câmera dentro de "Iniciar atendimento": abre um atendimento
-                                                            // novo já com a videochamada (sala nova) e copia o link do paciente.
-                                                            // A cópia é pedida ainda dentro do clique, com o texto chegando por
-                                                            // promessa (ClipboardItem), porque o Safari/iPad recusa escrever na
-                                                            // área de transferência depois da espera pela criação da sala.
-                                                            function iniciarAtendimentoVideo(){
+                                                            /* ===== INICIAR ATENDIMENTO: seletor de paciente =====
+                                                               O botão "Iniciar atendimento" (presencial) e o ícone de câmera dentro
+                                                               dele (vídeo) abrem este seletor: busca no banco por nome e/ou CPF
+                                                               (mesma tabela/visão de loadPatients, então o RLS vale para médico e
+                                                               equipe) ou segue sem vínculo, como novo paciente. */
+                                                            let _seletorAtendModo='presencial',_seletorAtendTimer=null,_seletorAtendSeq=0,_seletorAtendRows=[];
+                                                            function abrirSeletorAtendimento(modo){
+                                                              _seletorAtendModo=modo==='video'?'video':'presencial';
+                                                              const t=document.getElementById('ia-sel-titulo');
+                                                              if(t)t.innerHTML=_seletorAtendModo==='video'
+                                                                ?'<i class="ti ti-video"></i> Iniciar atendimento por vídeo'
+                                                                :'<i class="ti ti-stethoscope"></i> Iniciar atendimento presencial';
+                                                              ['ia-sel-nome','ia-sel-cpf'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+                                                              _seletorAtendRows=[];
+                                                              _seletorAtendMsg('Digite o nome (mín. 2 letras) ou o CPF (mín. 3 dígitos).');
+                                                              openModal('iniciar-atendimento');
+                                                              setTimeout(()=>{const n=document.getElementById('ia-sel-nome');if(n)n.focus();},80);
+                                                            }
+                                                            function _seletorAtendMsg(txt){
+                                                              const l=document.getElementById('ia-sel-lista');
+                                                              if(l)l.innerHTML='<div class="ia-sel-msg">'+_rxEsc(txt)+'</div>';
+                                                            }
+                                                            function seletorAtendBuscar(){
+                                                              clearTimeout(_seletorAtendTimer);
+                                                              _seletorAtendTimer=setTimeout(seletorAtendBuscarNow,260);
+                                                            }
+                                                            async function seletorAtendBuscarNow(){
+                                                              const nome=(document.getElementById('ia-sel-nome')?.value||'').trim();
+                                                              const cpf=(document.getElementById('ia-sel-cpf')?.value||'').replace(/\D/g,'');
+                                                              const usaNome=nome.length>=2, usaCpf=cpf.length>=3;
+                                                              if(!usaNome&&!usaCpf){_seletorAtendRows=[];_seletorAtendMsg('Digite o nome (mín. 2 letras) ou o CPF (mín. 3 dígitos).');return;}
+                                                              const seq=++_seletorAtendSeq;
+                                                              _seletorAtendMsg('Buscando…');
+                                                              try{
+                                                                let q=sb.from(ehMembroEquipe()?'pacientes_cadastro':'pacientes')
+                                                                  .select('paciente_id,name,cpf,data_nascimento');
+                                                                if(usaNome)q=q.ilike('name','%'+nome.replace(/[%_\\]/g,m=>'\\'+m)+'%');
+                                                                // CPF pode estar salvo com ou sem pontuação: casa as duas formas.
+                                                                if(usaCpf)q=q.or('cpf.ilike."'+cpf+'%",cpf.ilike."'+formatCPF(cpf)+'%"');
+                                                                const {data,error}=await q.order('name',{ascending:true}).limit(20);
+                                                                if(seq!==_seletorAtendSeq)return;
+                                                                if(error)throw error;
+                                                                _seletorAtendRows=data||[];
+                                                                _seletorAtendRender();
+                                                              }catch(e){
+                                                                if(seq!==_seletorAtendSeq)return;
+                                                                console.warn('Busca de paciente falhou:',e);
+                                                                _seletorAtendRows=[];
+                                                                _seletorAtendMsg('Não foi possível buscar agora. Tente de novo.');
+                                                              }
+                                                            }
+                                                            function _seletorAtendRender(){
+                                                              const l=document.getElementById('ia-sel-lista');if(!l)return;
+                                                              if(!_seletorAtendRows.length){_seletorAtendMsg('Nenhum paciente encontrado. Use "Iniciar atendimento sem vínculo" para um novo paciente.');return;}
+                                                              l.innerHTML=_seletorAtendRows.map((r,i)=>{
+                                                                const det=[r.cpf?'CPF '+formatCPF(r.cpf):'Sem CPF',r.data_nascimento?'Nasc. '+dateToBR(r.data_nascimento):''].filter(Boolean).join(' · ');
+                                                                return '<button type="button" class="ia-sel-item" onclick="seletorAtendEscolher('+i+')">'
+                                                                  +'<span class="ia-sel-av"><i class="ti ti-user"></i></span>'
+                                                                  +'<span><b>'+_rxEsc(r.name||'(sem nome)')+'</b><small>'+_rxEsc(det)+'</small></span></button>';
+                                                              }).join('');
+                                                            }
+                                                            function seletorAtendTecla(ev){
+                                                              if(ev.key==='Enter'&&_seletorAtendRows.length===1){ev.preventDefault();seletorAtendEscolher(0);}
+                                                            }
+                                                            async function seletorAtendEscolher(i){
+                                                              const r=_seletorAtendRows[i];if(!r)return;
+                                                              const video=_seletorAtendModo==='video';
+                                                              // A cópia do link precisa começar ainda dentro deste clique.
+                                                              if(video)_copiarLinkQuandoSalaPronta();
+                                                              closeModal();
+                                                              const id=r.paciente_id;
+                                                              if(!patients.find(p=>p.id===id)){
+                                                                const {data}=await sb.from(ehMembroEquipe()?'pacientes_cadastro':'pacientes').select('*').eq('paciente_id',id).maybeSingle();
+                                                                if(data)patients.unshift(mapPatientRow(data));
+                                                              }
+                                                              await openPatient(id);
+                                                              if(!currentPatient||currentPatient.id!==id){showToast&&showToast('Não foi possível abrir o paciente','error');window.__vcOnRoomReady=null;return;}
+                                                              openTab('atendimentos',null);
+                                                              if(video)openVideoCall().catch(e=>console.warn('openVideoCall falhou:',e));
+                                                            }
+                                                            function seletorAtendSemVinculo(){
+                                                              const video=_seletorAtendModo==='video';
+                                                              if(video)_copiarLinkQuandoSalaPronta();
+                                                              closeModal();
+                                                              iniciarNovoAtendimento();
+                                                              if(video){
+                                                                window.__vcForceNewRoom=true;
+                                                                openVideoCall().catch(e=>console.warn('openVideoCall falhou:',e));
+                                                              }
+                                                            }
+                                                            // Copia o link do paciente assim que openVideoCall criar a sala.
+                                                            // Chamado dentro do clique, com o texto chegando por promessa
+                                                            // (ClipboardItem), porque o Safari/iPad recusa escrever na área de
+                                                            // transferência depois da espera pela criação da sala.
+                                                            function _copiarLinkQuandoSalaPronta(){
                                                               let entregar, falhar;
                                                               const linkPromise=new Promise((res,rej)=>{entregar=res;falhar=rej;});
                                                               const timer=setTimeout(()=>{ window.__vcOnRoomReady=null; falhar(new Error('sala não criada')); },30000);
@@ -20758,9 +20889,6 @@ let rxSelected = [];
                                                                 ()=>{ showToast&&showToast('Link da chamada copiado','success'); },
                                                                 ()=>{ linkPromise.then(t=>{ if(t) window.prompt('Copie o link da teleconsulta:',t); }).catch(()=>{}); }
                                                               );
-                                                              iniciarNovoAtendimento();
-                                                              window.__vcForceNewRoom=true;
-                                                              openVideoCall().catch(e=>console.warn('openVideoCall falhou:',e));
                                                             }
 
                                                             function iniciarNovoAtendimento(){
