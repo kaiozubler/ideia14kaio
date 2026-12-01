@@ -27,6 +27,7 @@
     <script src="lme-documentos-uf.js?v=2" defer></script>
     <script src="receituario-controlado.js" defer></script>
     <script src="medicamentos-vigencia.js?v=1" defer></script>
+    <script src="receitas-validade.js?v=1" defer></script>
     <link rel="stylesheet" href="protocolos.css?v=2" />
     <script src="protocolos.js?v=2" defer></script>
     <link rel="stylesheet" href="questionarios.css?v=2" />
@@ -867,6 +868,27 @@
                                                 .rx-st-assinado{background:#dcfce7;color:#166534}
                                                 .rx-st-enviado{background:#dbeafe;color:#1e40af}
                                                 .rx-doc-acts{display:flex;gap:4px}
+
+                                                /* HISTÓRICO DE RECEITAS (Ações da consulta) */
+                                                .rh-resumo{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+                                                .rh-chip{padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600;background:var(--n100);color:var(--n600)}
+                                                .rh-chip.venc{background:#fde2e2;color:#9f1239}
+                                                .rh-chip.cont{background:#ede9fe;color:#5b21b6}
+                                                .rh-mes{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--n400);margin:14px 2px 6px}
+                                                .rh-mes:first-child{margin-top:0}
+                                                .rh-row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:10px 12px;border:0.5px solid var(--n150);border-radius:10px;background:var(--white);margin-bottom:6px}
+                                                .rh-row.vencida{background:#fde8e8;border-color:#f8c4c4}
+                                                .rh-tit{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12.5px;font-weight:600;color:var(--n700)}
+                                                .rh-tit .ti{font-size:15px;color:var(--g500)}
+                                                .rh-meds{font-size:11.5px;color:var(--n500);margin-top:3px;line-height:1.45}
+                                                .rh-val{font-size:11px;color:var(--n500);margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+                                                .rh-badge{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600}
+                                                .rh-b-venc{background:#fbcfcf;color:#9f1239}
+                                                .rh-b-ok{background:#dcfce7;color:#166534}
+                                                .rh-b-perto{background:#fef3c7;color:#92400e}
+                                                .rh-b-cont{background:#ede9fe;color:#5b21b6}
+                                                .rh-aviso{font-size:10.5px;color:var(--n400);font-style:italic}
+                                                @media (max-width:640px){.rh-row{grid-template-columns:1fr}}
 
                                                 /* ATALHO "ÚLTIMAS RECEITAS EMITIDAS" — ocupa o espaço de
                                                    "Medicamentos selecionados" no modal Emitir receita enquanto
@@ -3265,6 +3287,9 @@
                             <div class="dm-item green" onclick="closeDropdown();rxIsAvulsa=false;openReceita()">
                               <i class="ti ti-prescription"></i> Emitir receita
                             </div>
+                            <div class="dm-item green" onclick="closeDropdown();abrirHistoricoReceitas()">
+                              <i class="ti ti-history"></i> Histórico de receitas
+                            </div>
                             <div class="dm-item green" onclick="closeDropdown();exIsAvulsa=false;openExameSolicitacao()">
                               <i class="ti ti-test-pipe"></i> Solicitar exames
                             </div>
@@ -5591,6 +5616,21 @@
         </div>
       </div>
 
+      <!-- HISTÓRICO DE RECEITAS DO PACIENTE (Ações da consulta) -->
+      <div class="modal wide" id="m-historico-receitas" style="display:none">
+        <div class="mhd">
+          <span class="mhd-title"><i class="ti ti-history"></i> <span id="rh-titulo">Histórico de receitas</span></span
+          ><button class="mclose" onclick="fecharHistoricoReceitas()"><i class="ti ti-x"></i></button>
+        </div>
+        <div class="mbody" style="max-height:65vh;overflow-y:auto">
+          <div class="rh-resumo" id="rh-resumo"></div>
+          <div id="rh-lista"></div>
+        </div>
+        <div class="mfoot">
+          <button class="btn" onclick="fecharHistoricoReceitas()">Fechar</button>
+        </div>
+      </div>
+
       <!-- VER DOCUMENTO -->
       <div class="modal wide" id="m-ver-documento" style="display:none">
         <div class="mhd">
@@ -6431,6 +6471,13 @@
             <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:#475569;cursor:pointer;user-select:none">
               <input type="checkbox" id="rx-salvar-modelo-toggle" onchange="rxToggleSalvarModelo(this.checked)" style="cursor:pointer" />
               Salvar modelo
+            </label>
+            <label
+              title="Somente medicamentos comuns: a receita passa a valer 6 meses. Não se aplica a controle especial, antimicrobianos, GLP-1 nem notificações."
+              style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:#475569;cursor:pointer;user-select:none"
+            >
+              <input type="checkbox" id="rx-uso-continuo-toggle" style="cursor:pointer" />
+              Receita de uso contínuo (6 meses)
             </label>
             <span id="rx-footer-info" style="font-size:11.5px;color:#94a3b8"></span>
           </div>
@@ -15757,6 +15804,7 @@ async function iaAssistEnviarConviteWhatsapp(action){
                                                               }
                                                             }
                                                             function closeModal(){
+                                                              if(_rhVoltar){_rhVoltar=false;setTimeout(()=>{openModal('historico-receitas');rhRender();},0);}
                                                               document.getElementById('modal-overlay').classList.remove('open');
                                                               document.querySelectorAll('.overlay > .modal').forEach(m=>m.style.display='none');
                                                               if(typeof _mfSim!=='undefined'&&_mfSim){_mfSim.stop();_mfSim=null;}
@@ -16311,6 +16359,8 @@ let rxSelected = [];
                                                               rxSalvarModeloAtivo = false;
                                                               const rxModeloChk = document.getElementById('rx-salvar-modelo-toggle');
                                                               if (rxModeloChk) rxModeloChk.checked = false;
+                                                              const rxContinuoChk = document.getElementById('rx-uso-continuo-toggle');
+                                                              if (rxContinuoChk) rxContinuoChk.checked = false;
                                                               rxCloseModelosPopup();
                                                               rxFecharNomeModelo();
                                                               openModal('receita');
@@ -17228,6 +17278,9 @@ let rxSelected = [];
                                                               if (!prep) return;
                                                               const items = prep.itens;
                                                               const formulaItems = prep.formulas;
+                                                              // Receita de uso contínuo: marcada pelo médico; só vale na
+                                                              // receita comum (openReceitaPDF ignora nos demais tipos).
+                                                              const usoContinuo = !!document.getElementById('rx-uso-continuo-toggle')?.checked;
 
                                                               // Salva no atalho "Últimas receitas emitidas" (histórico local do
                                                               // médico) para reuso rápido na próxima vez que este modal abrir.
@@ -17253,7 +17306,7 @@ let rxSelected = [];
                                                                 // pront-area/atendEmAndamento, então não cria rascunho de
                                                                 // atendimento nem mexe em um atendimento em andamento.
                                                                 const avulsaPatient = rxManualPatient;
-                                                                await rxGerarDocumentosReceita({ items, formulas: formulaItems, paciente: prep.paciente });
+                                                                await rxGerarDocumentosReceita({ items, formulas: formulaItems, paciente: prep.paciente, usoContinuo });
                                                                 rxRegistrarMedicamentosEmUso(pacienteIdRx, items, formulasUso);
                                                                 rxManualPatient = null;
                                                                 closeModal();
@@ -17273,7 +17326,7 @@ let rxSelected = [];
                                                                 horaTexto:_rxAgora.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),
                                                                 resumo:(items[0]&&items[0].nome?items[0].nome+(items.length>1?' + '+(items.length-1):''):'medicamento(s)')
                                                               };
-                                                              await rxGerarDocumentosReceita({ items, formulas: formulaItems, paciente: prep.paciente });
+                                                              await rxGerarDocumentosReceita({ items, formulas: formulaItems, paciente: prep.paciente, usoContinuo });
                                                               rxRegistrarMedicamentosEmUso(pacienteIdRx, items, formulasUso);
                                                               rxManualPatient = null;
                                                               closeModal();
@@ -17474,7 +17527,7 @@ let rxSelected = [];
                                                             /* Gera um PDF por tipo de documento. Itens de notificação também
                                                                entram na receita comum, que é a receita que acompanha a
                                                                notificação (Portaria 344, art. 35). */
-                                                            async function rxGerarDocumentosReceita({ items, formulas, paciente, onPronto }) {
+                                                            async function rxGerarDocumentosReceita({ items, formulas, paciente, onPronto, usoContinuo }) {
                                                               const T = Receituario.TIPOS;
                                                               const catDe = (it) => (it.controle && it.controle.cat) || 'COMUM';
                                                               const doTipo = (lst, pred) => (lst || []).filter(it => pred(catDe(it)));
@@ -17482,7 +17535,7 @@ let rxSelected = [];
                                                               const vaiNaComum = (c) => c === 'COMUM' || ehNotif(c);
 
                                                               const comunsM = doTipo(items, vaiNaComum), comunsF = doTipo(formulas, vaiNaComum);
-                                                              if (comunsM.length || comunsF.length) await openReceitaPDF({ items: comunsM, formulas: comunsF, modo: 'COMUM', paciente, onPronto });
+                                                              if (comunsM.length || comunsF.length) await openReceitaPDF({ items: comunsM, formulas: comunsF, modo: 'COMUM', paciente, onPronto, usoContinuo });
                                                               for (const modo of ['CE', 'RET_ATM', 'RET_GLP1']) {
                                                                 const m = doTipo(items, c => c === modo), f = doTipo(formulas, c => c === modo);
                                                                 if (m.length || f.length) await openReceitaPDF({ items: m, formulas: f, modo, paciente, onPronto });
@@ -17602,6 +17655,9 @@ let rxSelected = [];
                                                                   pacienteId: p.id || null,
                                                                   conteudo: {
                                                                     documento: 'Espelho — ' + tipo.titulo,
+                                                                    modo: item.controle.cat,
+                                                                    validade_dias: tipo.validadeDias || null,
+                                                                    uso_continuo: false,
                                                                     numero_notificacao: item.numero_notificacao || null,
                                                                     medicamentos: [{ nome: item.nome, apresentacao: desc, quantidade: qtd, posologia: item.posologia || '' }]
                                                                   },
@@ -18074,7 +18130,7 @@ let rxSelected = [];
                                                   setTimeout(() => URL.revokeObjectURL(url), 4000);
                                                 }
 
-                                                async function openReceitaPDF({ items, formulas, controleEspecial, modo, paciente, onPronto }) {
+                                                async function openReceitaPDF({ items, formulas, controleEspecial, modo, paciente, onPronto, usoContinuo }) {
                                       const meds = items || [];
                                       const formulasList = formulas || [];
                                       if (!meds.length && !formulasList.length) { showToast && showToast('Nenhum medicamento ou fórmula para a receita', 'warn'); return; }
@@ -18157,7 +18213,20 @@ let rxSelected = [];
                                                     ? `<div class="rx-item" style="border-top:1px dashed #cbd5e1;margin-top:6px;padding-top:8px"><div style="font-size:11px;color:#64748b"><strong>Para a farmácia:</strong> ${_rxEsc(obsFarmaciaGeral)}</div></div>`
                                                     : '';
 
-                                                  const bodyHtml = itemsHtml + formulasHtml + rodapeHtml;
+                                                  // Uso contínuo vale só para a receita comum com medicamentos
+                                                  // comuns (itens de notificação que a acompanham não contam).
+                                                  const todosComuns = meds.concat(formulasList).every(it => !it.controle || it.controle.cat === 'COMUM');
+                                                  const ehUsoContinuo = modo === 'COMUM' && !!usoContinuo && todosComuns;
+                                                  if (modo === 'COMUM' && usoContinuo && !todosComuns) {
+                                                    showToast && showToast('Uso contínuo não aplicado: a receita comum acompanha medicamento controlado', 'warn');
+                                                  }
+                                                  const validadeDias = modo === 'COMUM'
+                                                    ? (ehUsoContinuo ? null : ReceitasValidade.VALIDADE_COMUM_DIAS)
+                                                    : (tipoDoc.validadeDias || null);
+                                                  const usoContinuoHtml = ehUsoContinuo
+                                                    ? `<div class="rx-item" style="border-top:1px dashed #cbd5e1;margin-top:6px;padding-top:8px"><div style="font-size:11px;color:#334155"><strong>Receita de uso contínuo</strong> — validade de ${ReceitasValidade.USO_CONTINUO_MESES} (seis) meses a contar da emissão.</div></div>`
+                                                    : '';
+                                                  const bodyHtml = itemsHtml + formulasHtml + rodapeHtml + usoContinuoHtml;
 
                                                   // Receitas retidas: validade, limites e norma impressos no documento.
                                                   const notaLegal = retida ? [
@@ -18190,7 +18259,7 @@ let rxSelected = [];
                                                     pacienteNome: p.name || 'Paciente',
                                                     pacienteCpf: p.cpf || null,
                                                     pacienteId: p.id || null,
-                                                    conteudo: { documento: modo === 'COMUM' ? 'Receituário Médico' : tipoDoc.titulo, medicamentos: meds, formulas: formulasList, verificacao: result.verificacao || null },
+                                                    conteudo: { documento: modo === 'COMUM' ? 'Receituário Médico' : tipoDoc.titulo, modo, validade_dias: validadeDias, uso_continuo: ehUsoContinuo, medicamentos: meds, formulas: formulasList, verificacao: result.verificacao || null },
                                                     blob: result.finalBlob,
                                                     filename: result.filename,
                                                     assinado: !!result.signedUrl,
@@ -19946,6 +20015,7 @@ let rxSelected = [];
                                     }
 
                                     function renderReceitasList() {
+                                      rhRenderSeAberto();
                                       const list = document.getElementById('rx-doc-list');
                                       const card = document.querySelector('.rx-doc-card');
                                       const empty = document.getElementById('rx-doc-empty');
@@ -20157,6 +20227,132 @@ let rxSelected = [];
                                                   } catch (e) {
                                                     showToast && showToast('Não foi possível enviar: ' + (e.message || e), 'error');
                                                   }
+                                                }
+
+                                                /* ========== HISTÓRICO DE RECEITAS (Ações da consulta) ==========
+                                                   Todas as receitas do paciente em atendimento, por data (mais recente
+                                                   primeiro, agrupadas por mês), com validade/vencimento
+                                                   (ReceitasValidade, inclusive uso contínuo = 6 meses) e assinatura.
+                                                   Os atalhos são os mesmos da tela Receitas e Atestados: as linhas
+                                                   entram em documentosGerados para reaproveitar verDocumento,
+                                                   baixarDocumento, forcarAssinatura e forcarEnvioWhatsapp. */
+                                                var _rhPacienteId = null;
+                                                var _rhPacienteNome = '';
+                                                var _rhVoltar = false; // reabre o histórico ao fechar o modal de um atalho
+
+                                                async function abrirHistoricoReceitas() {
+                                                  if (!currentPatient || !currentPatient.id) { showToast && showToast('Abra um paciente para ver o histórico de receitas', 'warn'); return; }
+                                                  _rhPacienteId = currentPatient.id;
+                                                  _rhPacienteNome = currentPatient.name || '';
+                                                  document.getElementById('rh-titulo').textContent = 'Histórico de receitas' + (_rhPacienteNome ? ' — ' + _rhPacienteNome : '');
+                                                  document.getElementById('rh-resumo').innerHTML = '';
+                                                  document.getElementById('rh-lista').innerHTML = '<div style="padding:24px;text-align:center;font-size:12px;color:var(--n400)"><i class="ti ti-loader-2" style="animation:spin 1s linear infinite"></i> Carregando receitas…</div>';
+                                                  openModal('historico-receitas');
+                                                  const { data, error } = await sb.from('documentos_paciente').select('*')
+                                                    .eq('paciente_id', _rhPacienteId).eq('tipo', 'receita')
+                                                    .order('created_at', { ascending: false });
+                                                  if (error) {
+                                                    document.getElementById('rh-lista').innerHTML = '<p style="font-size:12px;color:#dc2626">Erro ao carregar receitas: ' + _rxEsc(error.message) + '</p>';
+                                                    return;
+                                                  }
+                                                  for (const row of data || []) {
+                                                    const i = documentosGerados.findIndex(d => d.id === row.id);
+                                                    if (i >= 0) documentosGerados[i] = row; else documentosGerados.push(row);
+                                                  }
+                                                  documentosGerados.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+                                                  rhRender();
+                                                }
+
+                                                function fecharHistoricoReceitas() { _rhVoltar = false; _rhPacienteId = null; closeModal(); }
+
+                                                function rhRenderSeAberto() {
+                                                  const m = document.getElementById('m-historico-receitas');
+                                                  if (_rhPacienteId && m && m.style.display !== 'none') rhRender();
+                                                }
+
+                                                function rhResumoMeds(d) {
+                                                  const c = d.conteudo || {};
+                                                  const nomes = (c.medicamentos || []).map(m => m.nome).concat((c.formulas || []).map(f => f.nome)).filter(Boolean);
+                                                  return nomes.join(' · ');
+                                                }
+
+                                                function rhRender() {
+                                                  const lista = document.getElementById('rh-lista');
+                                                  const resumo = document.getElementById('rh-resumo');
+                                                  if (!lista || !_rhPacienteId) return;
+                                                  const RV = window.ReceitasValidade;
+                                                  const hoje = RV.hojeISO();
+                                                  const docs = documentosGerados
+                                                    .filter(d => d.paciente_id === _rhPacienteId && d.tipo === 'receita')
+                                                    .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+                                                  if (!docs.length) {
+                                                    resumo.innerHTML = '';
+                                                    lista.innerHTML = '<div style="padding:28px 16px;text-align:center;font-size:12px;color:var(--n400);border:1px dashed var(--n200);border-radius:10px"><i class="ti ti-prescription" style="font-size:22px;display:block;margin-bottom:6px;opacity:.5"></i>Nenhuma receita emitida para este paciente.</div>';
+                                                    return;
+                                                  }
+                                                  const sits = docs.map(d => ({ d, s: RV.situacao(d, hoje) }));
+                                                  const nVenc = sits.filter(x => x.s.vencida).length;
+                                                  const nCont = sits.filter(x => x.s.usoContinuo).length;
+                                                  resumo.innerHTML =
+                                                    `<span class="rh-chip">${docs.length} receita${docs.length !== 1 ? 's' : ''}</span>` +
+                                                    `<span class="rh-chip">${docs.length - nVenc} dentro do prazo</span>` +
+                                                    (nVenc ? `<span class="rh-chip venc">${nVenc} vencida${nVenc !== 1 ? 's' : ''}</span>` : '') +
+                                                    (nCont ? `<span class="rh-chip cont">${nCont} de uso contínuo</span>` : '');
+
+                                                  let mesAtual = '';
+                                                  lista.innerHTML = sits.map(({ d, s }) => {
+                                                    const dt = new Date(d.created_at);
+                                                    const mes = isNaN(dt) ? '' : dt.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+                                                    const cab = mes !== mesAtual ? `<div class="rh-mes">${_rxEsc(mes)}</div>` : '';
+                                                    mesAtual = mes;
+                                                    const stMeta = DOC_STATUS_META[d.status] || DOC_STATUS_META.nao_assinado;
+                                                    const titulo = (d.conteudo && d.conteudo.documento) || 'Receita';
+                                                    let prazo;
+                                                    if (!s.vencimento) prazo = '<span class="rh-badge rh-b-ok">Validade indefinida</span>';
+                                                    else if (s.vencida) prazo = `<span class="rh-badge rh-b-venc"><i class="ti ti-alert-circle"></i> Vencida em ${RV.isoParaBR(s.vencimento)}</span>`;
+                                                    else if (s.diasRestantes <= 10) prazo = `<span class="rh-badge rh-b-perto"><i class="ti ti-clock"></i> Vence em ${RV.isoParaBR(s.vencimento)} (${s.diasRestantes === 0 ? 'hoje' : s.diasRestantes === 1 ? 'amanhã' : 'faltam ' + s.diasRestantes + ' dias'})</span>`;
+                                                    else prazo = `<span class="rh-badge rh-b-ok"><i class="ti ti-check"></i> Válida até ${RV.isoParaBR(s.vencimento)}</span>`;
+                                                    const avisos = s.usoContinuo && !s.vencida
+                                                      ? `<span class="rh-aviso" title="Regra: aviso ao paciente 10 e 2 dias antes do vencimento. O disparo por WhatsApp ainda não está ativo.">Aviso ao paciente: ${RV.avisosUsoContinuo(d).map(a => RV.isoParaBR(a.data)).join(' e ')} (envio pendente)</span>`
+                                                      : '';
+                                                    const meds = rhResumoMeds(d);
+                                                    const id = _rxEsc(d.id);
+                                                    return `${cab}
+                                                    <div class="rh-row${s.vencida ? ' vencida' : ''}">
+                                                      <div style="min-width:0">
+                                                        <div class="rh-tit">
+                                                          <i class="ti ti-prescription"></i> ${_rxEsc(titulo)}
+                                                          ${s.usoContinuo ? '<span class="rh-badge rh-b-cont"><i class="ti ti-repeat"></i> Uso contínuo</span>' : ''}
+                                                          <span class="rx-doc-status ${stMeta.cls}">${stMeta.label}</span>
+                                                        </div>
+                                                        ${meds ? `<div class="rh-meds">${_rxEsc(meds)}</div>` : ''}
+                                                        <div class="rh-val">
+                                                          <span>Emitida em ${fmtDocDataHora(d.created_at)}</span> ·
+                                                          <span>Validade: ${_rxEsc(s.validadeTexto)}</span>
+                                                          ${prazo} ${avisos}
+                                                        </div>
+                                                      </div>
+                                                      <span class="rx-doc-acts">
+                                                        <button class="ra-btn" title="Ver" onclick="rhAtalho('ver','${id}')"><i class="ti ti-eye"></i></button>
+                                                        <button class="ra-btn" title="Baixar" onclick="baixarDocumento('${id}')"><i class="ti ti-download"></i></button>
+                                                        <button class="ra-btn" title="Forçar assinatura digital" onclick="rhAtalho('assinar','${id}')"><i class="ti ti-signature"></i></button>
+                                                        <button class="ra-btn" title="Forçar envio por WhatsApp" onclick="rhAtalho('whatsapp','${id}')"><i class="ti ti-brand-whatsapp"></i></button>
+                                                      </span>
+                                                    </div>`;
+                                                  }).join('');
+                                                }
+
+                                                /* Atalhos que abrem outro modal: ao fechá-lo, volta ao histórico. */
+                                                function rhAtalho(acao, id) {
+                                                  const d = documentosGerados.find(x => x.id === id);
+                                                  if (!d) return;
+                                                  if (acao === 'ver') { _rhVoltar = true; verDocumento(id); return; }
+                                                  if (acao === 'assinar') {
+                                                    if (d.status !== 'assinado') _rhVoltar = true;
+                                                    forcarAssinatura(id);
+                                                    return;
+                                                  }
+                                                  if (acao === 'whatsapp') { _rhVoltar = true; forcarEnvioWhatsapp(id); }
                                                 }
 
                                                 /* Salva no histórico (upload do PDF + linha na tabela) qualquer documento
