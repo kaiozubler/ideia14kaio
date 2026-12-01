@@ -1829,6 +1829,18 @@
                                                       .atd-video-chip i{font-size:14px;margin:0}
                                                       .atd-video-chip:hover{background:rgba(255,255,255,.38);transform:scale(1.06)}
                                                       .atd-video-chip:focus-visible{outline:2px solid #fff;outline-offset:1px}
+                                                      /* Aviso "link da chamada copiado" (acima da janela de vídeo) */
+                                                      #aviso-link-chamada{position:fixed;right:20px;bottom:20px;z-index:2147483000;display:flex;align-items:center;gap:10px;
+                                                        max-width:min(380px,calc(100vw - 32px));padding:11px 14px;border-radius:18px;color:#0f172a;
+                                                        background:rgba(255,255,255,.9);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);
+                                                        border:1px solid rgba(16,185,129,.35);box-shadow:0 14px 34px -12px rgba(15,42,80,.3);
+                                                        opacity:0;transform:translateY(12px);transition:opacity .25s,transform .25s;pointer-events:none}
+                                                      #aviso-link-chamada.show{opacity:1;transform:none}
+                                                      #aviso-link-chamada .alc-ic{width:30px;height:30px;border-radius:999px;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+                                                        background:linear-gradient(135deg,#34d399,#10b981);color:#fff;font-size:15px}
+                                                      #aviso-link-chamada b{display:block;font-size:13px;font-weight:600}
+                                                      #aviso-link-chamada small{display:block;font-size:11px;color:#64748b;margin-top:1px;word-break:break-all}
+                                                      @media (max-width:520px){#aviso-link-chamada{right:16px;left:16px;bottom:16px}}
                                                       /* Seletor de paciente ao iniciar atendimento */
                                                       .ia-sel-lista{margin-top:10px;max-height:300px;overflow:auto}
                                                       .ia-sel-msg{font-size:12px;color:var(--n400);padding:8px 2px}
@@ -10097,7 +10109,7 @@ if(ehMembroEquipe()&&name!=='cadastro'){name='cadastro';el=null;}
                                                                escrever algo lá. Com isso, todo atendimento iniciado já existe como Rascunho
                                                                desde o primeiro instante, e segue sendo reescrito a cada alteração normalmente. */
                                                             async function criarRascunhoInicial(){
-                                                              if(!currentPatient||!currentUser)return;
+                                                              if(!currentPatient||!currentPatient.id||!currentUser)return;
                                                               atendEmAndamento.dirty=true;
                                                               updateAtendProgress();
                                                               saveAtendState();
@@ -10337,6 +10349,9 @@ if(ehMembroEquipe()&&name!=='cadastro'){name='cadastro';el=null;}
                                                             }
                                                             async function _saveAtendInternal(opts){
                                                               const finalize=!!(opts&&opts.finalize);
+                                                              // Atendimento sem vínculo: consulta.paciente_id é obrigatório, então o
+                                                              // rascunho fica só local até o paciente ser identificado ao finalizar.
+                                                              if(!finalize&&!(currentPatient&&currentPatient.id))return{deferred:true};
                                                               if(finalize&&precisaIdentificarPaciente()){
                                                                 abrirModalIdentificarPaciente(opts);
                                                                 return{deferred:true};
@@ -21051,14 +21066,30 @@ let rxSelected = [];
                                                               }
                                                               await openPatient(id);
                                                               if(!currentPatient||currentPatient.id!==id){showToast&&showToast('Não foi possível abrir o paciente','error');window.__vcOnRoomReady=null;return;}
-                                                              openTab('atendimentos',null);
+                                                              await _seletorAtendAbrirConsulta(id);
                                                               if(video)openVideoCall().catch(e=>console.warn('openVideoCall falhou:',e));
+                                                            }
+                                                            // Abre a tela do atendimento (prontuário, gravação, transcrição) do
+                                                            // paciente escolhido, sem os modais de confirmação do "Novo atendimento"
+                                                            // (eles disputariam a mesma camada com a janela de vídeo): retoma o
+                                                            // rascunho em aberto deste paciente, senão segue o agendado/triado de
+                                                            // hoje, senão começa um novo.
+                                                            async function _seletorAtendAbrirConsulta(id){
+                                                              if(ehMembroEquipe())return; // prontuário e consulta são do médico
+                                                              openTab('atendimentos',null);
+                                                              if(atendEmAndamento&&atendEmAndamento.dirty&&String(atendEmAndamento.patientId)===String(id)){showNovoAtend(true);return;}
+                                                              const pend=atendimentoPendenteDoPaciente();
+                                                              if(pend){await abrirAtendimentoExistente(pend.id);return;}
+                                                              showNovoAtend();
                                                             }
                                                             function seletorAtendSemVinculo(){
                                                               const video=_seletorAtendModo==='video';
                                                               if(video)_copiarLinkQuandoSalaPronta();
                                                               closeModal();
                                                               iniciarNovoAtendimento();
+                                                              // Sem vínculo também abre a tela do atendimento; o paciente é
+                                                              // identificado depois (modal "Identificar paciente" ao salvar).
+                                                              if(!ehMembroEquipe())showNovoAtend();
                                                               if(video){
                                                                 window.__vcForceNewRoom=true;
                                                                 openVideoCall().catch(e=>console.warn('openVideoCall falhou:',e));
@@ -21082,9 +21113,27 @@ let rxSelected = [];
                                                                 }
                                                               }catch(e){ copia=Promise.reject(e); }
                                                               copia.then(
-                                                                ()=>{ showToast&&showToast('Link da chamada copiado','success'); },
+                                                                ()=>{ linkPromise.then(avisoLinkChamadaCopiado).catch(()=>{}); },
                                                                 ()=>{ linkPromise.then(t=>{ if(t) window.prompt('Copie o link da teleconsulta:',t); }).catch(()=>{}); }
                                                               );
+                                                            }
+
+                                                            // Notificação no canto inferior direito, por cima da janela de vídeo.
+                                                            let _avisoLinkTimer=null;
+                                                            function avisoLinkChamadaCopiado(link){
+                                                              let el=document.getElementById('aviso-link-chamada');
+                                                              if(!el){
+                                                                el=document.createElement('div');
+                                                                el.id='aviso-link-chamada';
+                                                                el.setAttribute('role','status');
+                                                                el.setAttribute('aria-live','polite');
+                                                                document.body.appendChild(el);
+                                                              }
+                                                              el.innerHTML='<span class="alc-ic"><i class="ti ti-link"></i></span><span><b>Link da chamada copiado</b><small></small></span>';
+                                                              el.querySelector('small').textContent=link?'Cole para enviar ao paciente: '+link:'Cole para enviar ao paciente.';
+                                                              el.classList.add('show');
+                                                              clearTimeout(_avisoLinkTimer);
+                                                              _avisoLinkTimer=setTimeout(()=>el.classList.remove('show'),6000);
                                                             }
 
                                                             function iniciarNovoAtendimento(){
