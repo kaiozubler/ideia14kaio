@@ -826,6 +826,10 @@
                                                       .tl-type.cadastro{background:#fef8e1;color:#7a5c00;border:0.5px solid #f3dfa0}
                                                       .tl-type.anexo{background:#f5effe;color:#5a2da1;border:0.5px solid #d0b5f7}
                                                       .tl-type.questionario{background:#e6fbf6;color:#0d7d6f;border:0.5px solid #a7e8dc}
+                                                      /* Movimentações gravadas pelo banco (agenda, kanban, triagem) */
+                                                      .tl-type.agenda{background:#eff6ff;color:#1d4ed8;border:0.5px solid #bfdbfe}
+                                                      .tl-type.recepcao{background:#f1f5f9;color:#334155;border:0.5px solid #cbd5e1}
+                                                      .tl-type.triagem{background:#f5f3ff;color:#6d28d9;border:0.5px solid #ddd6fe}
 
                                                       /* INDICADORES */
                                                       .kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
@@ -10779,15 +10783,15 @@ showAtendList();
                                                             /* ========== TIMELINE ========== */
                                                             function renderTimeline(){
                                                               const el=document.getElementById('timeline-list');if(!el)return;
-                                                              const labelMap={atend:'Atendimento',exame:'Exame',cadastro:'Cadastro',anexo:'Anexo',receita:'Receita',questionario:'Formulário'};
+                                                              const labelMap={atend:'Atendimento',exame:'Exame',cadastro:'Cadastro',anexo:'Anexo',receita:'Receita',questionario:'Formulário',agenda:'Agenda',recepcao:'Recepção',triagem:'Triagem'};
                                                               el.innerHTML='<div class="tl-wrap">'+timelineEvents.map(ev=>`
                                                                 <div class="tl-item">
                                                                   <div class="tl-left"><div class="tl-dot ${ev.type==='atend'?'filled':''}"></div><div class="tl-line"></div></div>
                                                                   <div class="tl-right">
                                                                     <div class="tl-date">${ev.date}</div>
                                                                     <div class="tl-card">
-                                                                      <div class="tl-card-title"><i class="ti ${ev.icon}"></i>${ev.title}<span class="tl-type ${ev.type}">${labelMap[ev.type]||ev.type}</span></div>
-                                                                      <div class="tl-card-sub">${ev.sub}</div>
+                                                                      <div class="tl-card-title"><i class="ti ${ev.icon}"></i>${iaEscHtml(ev.title||'')}<span class="tl-type ${ev.type}">${labelMap[ev.type]||ev.type}</span></div>
+                                                                      <div class="tl-card-sub">${iaEscHtml(ev.sub||'')}</div>
                                                                       ${ev.refType==='questionario_resposta'&&ev.refId?`<button type="button" onclick="window.mostrarRespostaQuestionario&&window.mostrarRespostaQuestionario('${ev.refId}')" style="margin-top:8px;padding:4px 10px;border-radius:10px;border:1px solid rgba(203,213,225,.8);background:rgba(255,255,255,.7);color:#0d9488;font-size:11.5px;font-weight:600;cursor:pointer">Ver resposta →</button>`:''}
                                                                     </div>
                                                                   </div>
