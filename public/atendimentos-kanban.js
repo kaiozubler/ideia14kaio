@@ -45,6 +45,7 @@
     etapas: [],
     fluxo: [],
     lanc: {},
+    produtos: [],
     filtro: "hoje",
     carregado: false,
     recarga: null,
@@ -193,16 +194,34 @@
     ]);
     if (fErr) console.error("[kanban] fluxo", fErr);
     S.fluxo = fluxo || [];
-    const ids = S.fluxo.map((f) => f.lancamento_id).filter(Boolean);
     S.lanc = {};
-    if (ids.length) {
-      const { data: l } = await sb.from("lancamentos_financeiros").select("id,valor,pago").in("id", ids);
-      (l || []).forEach((r) => (S.lanc[r.id] = r));
-    }
+    await Promise.all([carregarCobrancas(S.fluxo.map((f) => f.lancamento_id).filter(Boolean)), carregarProdutos()]);
     S.carregado = true;
     render();
     ligarTempoReal();
   }
+  // Situação das cobranças dos cards pela RPC, porque a enfermagem não lê
+  // lancamentos_financeiros e também precisa ver o cifrão e a trava.
+  async function carregarCobrancas(ids) {
+    if (!ids.length) return;
+    const { data, error } = await db().rpc("atendimento_cobrancas", { p_ids: ids });
+    if (error) {
+      console.error("[kanban] cobranças", error);
+      return;
+    }
+    (data || []).forEach((r) => (S.lanc[r.id] = r));
+  }
+  async function carregarProdutos() {
+    const { data, error } = await db().from("servicos_produtos").select("id,nome,descricao,valor,desconto_max,desconto_max_tipo,padrao").eq("ativo", true).order("nome");
+    if (error) {
+      if (error.code !== "42P01") console.error("[kanban] produtos", error);
+      S.produtos = [];
+      return;
+    }
+    S.produtos = data || [];
+  }
+  const produtoPadrao = () => S.produtos.find((p) => p.padrao) || null;
+
   // Agrupa recargas disparadas em sequência (tempo real + ação local).
   function recarregar() {
     if (S.recarga) {
@@ -238,6 +257,10 @@
         if (pac && p.new && p.new.paciente_id === pac.id && ehMedico()) triagemBanner(pac.id);
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "agendamentos" }, agendar)
+      .on("postgres_changes", { event: "*", schema: "public", table: "lancamentos_financeiros" }, (p) => {
+        const id = (p.new && p.new.id) || (p.old && p.old.id);
+        if (id && S.fluxo.some((f) => f.lancamento_id === id)) agendar();
+      })
       .subscribe();
   }
 
@@ -314,6 +337,40 @@
   }
   const cardPorKey = (k) => montarCards().find((c) => c.key === k) || null;
 
+  // Cobrança que vale para o card: o lançamento ligado a ele ou, num agendado
+  // ainda sem card, a prevista pelo produto padrão (o banco a cria quando o
+  // card nasce).
+  function cobranca(c) {
+    if (c.lanc) return c.lanc;
+    const p = !c.f && produtoPadrao();
+    return p ? { valor: p.valor, pago: false, prevista: true, produto_id: p.id } : null;
+  }
+  // A etapa atual exige pagamento e o destino fica adiante dela.
+  function travadoPorPagamento(c, destino) {
+    const e = c.etapa;
+    if (!e || !e.exige_pagamento || !destino) return false;
+    const de = (S.todasEtapas || S.etapas).find((x) => x.id === e.id);
+    const para = (S.todasEtapas || S.etapas).find((x) => x.id === destino.id);
+    if (de && para && para.ordem <= de.ordem) return false;
+    const cb = cobranca(c);
+    return !(cb && cb.pago && !cb.prevista);
+  }
+  function avisarPagamentoPendente(c) {
+    toast('Pagamento pendente: "' + c.etapa.nome + '" só libera ' + c.nome.split(" ")[0] + " após o pagamento", "error");
+    if (S.semModalPagamento) return;
+    const cb = cobranca(c);
+    if (cb && !cb.prevista && acaoPermitida("cobrar")) abrirCobrar(c, true);
+    else if (acaoPermitida("cobrar")) abrirAdicionarCobranca(c);
+  }
+  function mensagemErro(e) {
+    const m = String((e && e.message) || e || "");
+    if (m.includes("pagamento_pendente")) return "Pagamento pendente: esta etapa só libera o paciente após o pagamento";
+    if (m.includes("desconto_acima_do_maximo")) return "Desconto acima do máximo permitido" + (e.details ? " (" + dinheiro(e.details) + ")" : "");
+    if (m.includes("desconto_invalido")) return "Desconto inválido";
+    if (m.includes("produto_invalido")) return "Produto não encontrado";
+    return m;
+  }
+
   function atrasoMin(c) {
     if (c.etapa.tipo !== "agendado" || (c.f && c.f.chegada_em)) return 0;
     const tol = c.etapa.limite_minutos || 10;
@@ -355,6 +412,7 @@
             '<div class="ak-col" data-etapa="' + e.id + '" style="--ak-cor:' + esc(e.cor) + '">' +
             '<div class="ak-col-hd"><span class="ak-col-dot"></span>' +
             '<span class="ak-col-title" title="' + esc(tipo.label) + '">' + esc(e.nome) + "</span>" +
+            (e.exige_pagamento ? '<span class="ak-col-lock" title="Não avança sem pagamento realizado"><i class="ti ti-lock-dollar"></i></span>' : "") +
             '<span class="ak-col-ct">' + lista.length + "</span>" +
             (ehMedico() ? '<button class="ak-col-cfg" title="Configurar etapa" onclick="AK.configurar(\'' + e.id + '\')"><i class="ti ti-adjustments-horizontal"></i></button>' : "") + "</div>" +
             '<div class="ak-col-body">' +
@@ -438,8 +496,13 @@
       if (f && f.chegada_em) linhas.push('<span><i class="ti ti-door-enter"></i>chegou ' + hhmm(f.chegada_em) + "</span>");
     }
     if (c.risco) badges.push('<span class="ak-badge risco" style="--rc:' + RISCOS[c.risco].cor + '"><span class="dot"></span>' + RISCOS[c.risco].label + "</span>");
-    if (c.lanc && Number(c.lanc.valor) > 0)
-      badges.push('<span class="ak-money ' + (c.lanc.pago ? "paid" : "due") + '">' + dinheiro(c.lanc.valor) + (c.lanc.pago ? " · pago" : " · em aberto") + "</span>");
+    const cb = cobranca(c);
+    const cifrao =
+      cb && (Number(cb.valor) > 0 || cb.pago)
+        ? '<span class="ak-cifrao ' + (cb.pago ? "pago" : "aberto") + '" title="' +
+          esc(dinheiro(cb.valor) + (cb.pago ? " · pago" : cb.prevista ? " · previsto (produto padrão)" : " · em aberto")) +
+          '"><i class="ti ti-currency-dollar"></i></span>'
+        : "";
     const obs = c.ag && c.ag.observacoes;
     if (obs) linhas.push('<span class="ak-obs" title="' + esc(obs) + '"><i class="ti ti-message"></i>' + esc(obs.length > 60 ? obs.slice(0, 60) + "…" : obs) + "</span>");
     const acao = e.atalho && acaoDisponivel(e.atalho, c) ? e.atalho : "";
@@ -452,7 +515,7 @@
       (c.risco ? ' style="--rc:' + RISCOS[c.risco].cor + '"' : "") +
       ' onclick="AK.abrirCard(event,\'' + esc(c.key) + "')\">" +
       '<div class="ak-card-hd"><div class="ak-av">' + esc(c.init || "?") + "</div>" +
-      '<div class="ak-id"><div class="ak-name">' + esc(c.nome) + "</div>" +
+      '<div class="ak-id"><div class="ak-name-row"><div class="ak-name">' + esc(c.nome) + "</div>" + cifrao + "</div>" +
       '<div class="ak-sub">' + sub + "</div>" +
       (c.modalidade === "video" ? '<div class="ak-video"><i class="ti ti-video"></i>Vídeo</div>' : "") +
       "</div>" +
@@ -529,6 +592,8 @@
     guardarFluxo(data);
     c.f = data;
     c.key = data.id;
+    if (data.lancamento_id && !S.lanc[data.lancamento_id]) await carregarCobrancas([data.lancamento_id]);
+    c.lanc = data.lancamento_id ? S.lanc[data.lancamento_id] || null : null;
     return data;
   }
   function guardarFluxo(row) {
@@ -558,10 +623,26 @@
   async function mover(c, destino, opts) {
     opts = opts || {};
     if (!destino || destino.id === c.etapa.id) return;
+    if (travadoPorPagamento(c, destino)) {
+      render();
+      avisarPagamentoPendente(c);
+      return;
+    }
     const f = await garantirFluxo(c);
     S.movidosAqui[f.id] = Date.now();
     const de = c.etapa;
-    const data = await atualizarFluxo(c, { etapa_id: destino.id });
+    let data;
+    try {
+      data = await atualizarFluxo(c, { etapa_id: destino.id });
+    } catch (err) {
+      // Outro computador mudou a cobrança: o banco tem a palavra final.
+      if (String(err && err.message).includes("pagamento_pendente")) {
+        await recarregar();
+        avisarPagamentoPendente(cardPorKey(c.key) || c);
+        return;
+      }
+      throw err;
+    }
     S.offset = new Date(data.etapa_desde).getTime() - Date.now();
     c.etapa = destino;
     c.desde = data.etapa_desde;
@@ -574,7 +655,7 @@
     if (e.acao_ao_entrar && e.acao_ao_entrar !== opts.origem) {
       await executar(e.acao_ao_entrar, c, { aoEntrar: true });
     }
-    if (e.gatilho_cobranca && acaoPermitida("cobrar") && c.lanc && Number(c.lanc.valor) > 0 && !c.lanc.pago && e.acao_ao_entrar !== "cobrar" && opts.origem !== "cobrar") {
+    if ((e.gatilho_cobranca || e.exige_pagamento) && !S.semModalPagamento && acaoPermitida("cobrar") && c.lanc && Number(c.lanc.valor) > 0 && !c.lanc.pago && e.acao_ao_entrar !== "cobrar" && opts.origem !== "cobrar") {
       abrirCobrar(c, true);
     }
   }
@@ -618,7 +699,7 @@
       }
     } catch (e) {
       console.error("[kanban] " + acao, e);
-      toast("Não foi possível concluir: " + (e.message || e), "error");
+      toast("Não foi possível concluir: " + mensagemErro(e), "error");
     }
   }
 
@@ -786,7 +867,9 @@
     const f = c.f || {};
     const p = listaPacientes().find((x) => x.id === c.pacienteId) || {};
     const conv = f.convenio || p.conv || "Particular";
-    const valor = c.lanc ? c.lanc.valor : "";
+    const cb = cobranca(c);
+    const valor = cb ? cb.valor : "";
+    const doProduto = !!(cb && cb.produto_id);
     const corpo =
       '<div class="akm-grid">' +
       '<div class="fld"><label>Médico</label><input id="ake-medico" list="ake-medicos" value="' + esc(c.medico || (ehMedico() ? nomeUsuario() : "")) + '"><datalist id="ake-medicos">' +
@@ -794,12 +877,17 @@
       '<div class="fld"><label>Especialidade</label><input id="ake-esp" value="' + esc(f.especialidade || (c.ag && c.ag.especialidade) || "") + '" placeholder="Ex.: Cardiologia"></div>' +
       '<div class="fld wide"><label>Motivo da consulta</label><input id="ake-motivo" value="' + esc(f.motivo || (c.ag && c.ag.motivo) || "") + '"></div>' +
       '<div class="fld"><label>Convênio</label><select id="ake-conv">' + opcoes(CONVENIOS.includes(conv) ? CONVENIOS : [conv].concat(CONVENIOS), conv) + "</select></div>" +
-      '<div class="fld"><label>Valor da consulta (R$)</label><input id="ake-valor" type="number" min="0" step="0.01" value="' + esc(valor) + '" placeholder="0,00"></div>' +
+      '<div class="fld"><label>Valor da consulta (R$)</label><input id="ake-valor" type="number" min="0" step="0.01" value="' + esc(valor) + '" placeholder="0,00"' +
+      (doProduto ? ' readonly title="Valor do produto. Desconto: Ações › Adicionar cobrança"' : "") + "></div>" +
       '<div class="fld"><label>Pagamento</label><select id="ake-pg" onchange="document.getElementById(\'ake-meio-w\').style.display=this.value===\'agora\'?\'\':\'none\'">' +
       '<option value="depois">Cobrar depois</option><option value="agora">Recebido agora</option></select></div>' +
       '<div class="fld" id="ake-meio-w" style="display:none"><label>Forma de pagamento</label><select id="ake-meio">' + opcoes(MEIOS, "PIX") + "</select></div>" +
       "</div>" +
-      '<p class="akm-hint"><i class="ti ti-info-circle"></i> Com valor informado, a consulta entra no Faturamento como receita' + (c.lanc ? " (o lançamento existente será atualizado)." : ".") + "</p>";
+      '<p class="akm-hint"><i class="ti ti-info-circle"></i> ' +
+      (doProduto
+        ? "Valor do produto cobrado neste atendimento. Para trocar o produto ou dar desconto, use “Adicionar cobrança”."
+        : "Com valor informado, a consulta entra no Faturamento como receita" + (c.lanc ? " (o lançamento existente será atualizado)." : ".")) +
+      "</p>";
     abrirModal(
       "ak-entrada",
       modalHtml("ak-entrada", "ti-login", "g-amber", "Dar entrada", esc(c.nome), corpo,
@@ -839,7 +927,7 @@
       else await seguir(c, "entrada");
     } catch (e) {
       console.error("[kanban] entrada", e);
-      toast("Erro ao registrar entrada: " + (e.message || e), "error");
+      toast("Erro ao registrar entrada: " + mensagemErro(e), "error");
     } finally {
       if (btn) btn.disabled = false;
     }
@@ -847,6 +935,7 @@
 
   // Faturamento é o livro único de recebimentos (AGENTS.md): a consulta vira
   // um lançamento de receita, e o "pago" do card vem sempre de lá.
+  const COLS_LANC = "id,valor,pago,produto_id,desconto";
   async function salvarLancamento(c, d) {
     const hoje = hojeIso();
     const status = d.pago ? "Recebido" : "A receber";
@@ -862,7 +951,7 @@
     };
     let res;
     if (c.f.lancamento_id) {
-      res = await db().from("lancamentos_financeiros").update(base).eq("id", c.f.lancamento_id).select("id,valor,pago").single();
+      res = await db().from("lancamentos_financeiros").update(base).eq("id", c.f.lancamento_id).select(COLS_LANC).single();
     } else {
       res = await db()
         .from("lancamentos_financeiros")
@@ -876,7 +965,7 @@
           data: hoje,
           vencimento: hoje,
         }))
-        .select("id,valor,pago")
+        .select(COLS_LANC)
         .single();
     }
     if (res.error) throw res.error;
@@ -890,7 +979,8 @@
     const corpo =
       (pendencia ? '<div class="akm-alert"><i class="ti ti-alert-triangle"></i> Há valor em aberto desta consulta.</div>' : "") +
       '<div class="akm-grid">' +
-      '<div class="fld"><label>Valor (R$)</label><input id="akc-valor" type="number" min="0" step="0.01" value="' + esc((c.lanc && c.lanc.valor) || "") + '"></div>' +
+      '<div class="fld"><label>Valor (R$)</label><input id="akc-valor" type="number" min="0" step="0.01" value="' + esc((cobranca(c) && cobranca(c).valor) || "") + '"' +
+      (cobranca(c) && cobranca(c).produto_id ? ' readonly title="Valor do produto com o desconto lançado"' : "") + "></div>" +
       '<div class="fld"><label>Forma de pagamento</label><select id="akc-meio">' + opcoes(MEIOS, "PIX") + "</select></div>" +
       "</div>";
     abrirModal(
@@ -920,9 +1010,187 @@
       await seguir(c, "cobrar");
     } catch (e) {
       console.error("[kanban] cobrar", e);
-      toast("Erro ao registrar recebimento: " + (e.message || e), "error");
+      toast("Erro ao registrar recebimento: " + mensagemErro(e), "error");
     } finally {
       if (btn) btn.disabled = false;
+    }
+  }
+
+  // ----- Adicionar cobrança (produto, desconto e observação) -----
+  // Com produto padrão ativo, só ele é oferecido (Configurações › Serviços e
+  // pagamentos). Sem card do paciente, o lançamento vai só para o Faturamento.
+  function abrirAdicionarCobranca(c) {
+    const padrao = produtoPadrao();
+    const lista = padrao ? [padrao] : S.produtos;
+    S.modal = { c, cobranca: true };
+    if (!lista.length) {
+      abrirModal(
+        "ak-cobranca",
+        modalHtml("ak-cobranca", "ti-cash", "g-emerald", "Adicionar cobrança", esc(c.nome),
+          '<div class="akm-alert"><i class="ti ti-receipt-off"></i> Nenhum produto ativo cadastrado.</div>' +
+          '<p class="akm-hint"><i class="ti ti-info-circle"></i> Cadastre produtos e serviços em Configurações › Serviços e pagamentos.</p>',
+          '<button class="btn" onclick="closeModal()">Fechar</button>' +
+          (ehMedico() ? '<button class="btn primary" onclick="closeModal();goScreen(\'servicos-pagamentos\')"><i class="ti ti-settings"></i> Cadastrar produtos</button>' : ""), 440),
+      );
+      return;
+    }
+    const atual = c.lanc;
+    const selecionado = (atual && atual.produto_id && lista.find((p) => p.id === atual.produto_id)) || lista[0];
+    const aviso = atual
+      ? atual.pago
+        ? '<p class="akm-hint"><i class="ti ti-info-circle"></i> Este atendimento já tem uma cobrança paga (' + dinheiro(atual.valor) + "). Esta será uma nova cobrança, em aberto.</p>"
+        : '<div class="akm-alert"><i class="ti ti-alert-triangle"></i> Já existe uma cobrança em aberto (' + dinheiro(atual.valor) + ") neste atendimento; ela será substituída por esta.</div>"
+      : "";
+    const corpo =
+      aviso +
+      '<div class="akm-grid">' +
+      '<div class="fld wide"><label>Produto ou serviço</label><select id="akp-prod" onchange="AK.cobrancaCalc()"' + (padrao ? " disabled" : "") + ">" +
+      lista.map((p) => '<option value="' + p.id + '"' + (p === selecionado ? " selected" : "") + ">" + esc(p.nome) + " — " + dinheiro(p.valor) + "</option>").join("") +
+      '</select><div class="akp-desc-prod" id="akp-pdesc"></div>' +
+      (padrao ? '<span class="akm-hint"><i class="ti ti-star"></i> Produto padrão da clínica.</span>' : "") + "</div>" +
+      '<div class="fld"><label>Desconto</label><div class="akp-linha"><input id="akp-desc" type="number" min="0" step="0.01" placeholder="0" oninput="AK.cobrancaCalc()" value="' +
+      esc(atual && !atual.pago && Number(atual.desconto) > 0 ? atual.desconto : "") + '">' +
+      '<select id="akp-dtipo" onchange="AK.cobrancaCalc()"><option value="valor">R$</option><option value="pct">%</option></select></div>' +
+      '<span class="akm-hint" id="akp-max"></span></div>' +
+      '<div class="fld wide"><label>Observação do pagamento</label><textarea id="akp-obs" maxlength="500" rows="2" placeholder="Ex.: parcelado em 2x, pago pelo responsável"></textarea></div>' +
+      "</div>" +
+      '<div class="akp-resumo"><div><span>Valor</span><span id="akp-r-valor">—</span></div><div><span>Desconto</span><span id="akp-r-desc">—</span></div>' +
+      '<div class="tot"><span>Total a cobrar</span><span id="akp-r-tot">—</span></div></div>';
+    abrirModal(
+      "ak-cobranca",
+      modalHtml("ak-cobranca", "ti-cash", "g-emerald", "Adicionar cobrança", esc(c.nome), corpo,
+        '<button class="btn" onclick="closeModal()">Cancelar</button><button class="btn primary" id="akp-ok" onclick="AK.salvarAdicionarCobranca()"><i class="ti ti-check"></i> Lançar cobrança</button>', 500),
+    );
+    cobrancaCalc();
+  }
+  function limiteDesconto(p) {
+    if (p.desconto_max == null) return null;
+    return p.desconto_max_tipo === "valor" ? Number(p.desconto_max) : Math.round(Number(p.valor) * Number(p.desconto_max)) / 100;
+  }
+  function cobrancaCalc() {
+    const sel = $("akp-prod");
+    const p = sel && S.produtos.find((x) => x.id === sel.value);
+    if (!p) return null;
+    const bruto = Number(p.valor) || 0;
+    const digitado = num("akp-desc");
+    const n = digitado == null || !isFinite(digitado) ? 0 : Math.max(0, digitado);
+    const desconto = Math.round((val("akp-dtipo") === "pct" ? (bruto * n) / 100 : n) * 100) / 100;
+    const lim = limiteDesconto(p);
+    const max = lim == null ? bruto : Math.min(lim, bruto);
+    const pd = $("akp-pdesc");
+    if (pd) pd.textContent = p.descricao || "";
+    const hm = $("akp-max");
+    if (hm) {
+      hm.textContent = lim == null ? "Sem limite de desconto." : "Máximo: " + dinheiro(max) + (p.desconto_max_tipo === "valor" ? "" : " (" + String(Number(p.desconto_max)).replace(".", ",") + "%)");
+      hm.style.color = desconto > max + 0.001 ? "#e11d48" : "";
+    }
+    $("akp-r-valor").textContent = dinheiro(bruto);
+    $("akp-r-desc").textContent = desconto ? "− " + dinheiro(desconto) : "—";
+    $("akp-r-tot").textContent = dinheiro(Math.max(0, bruto - desconto));
+    return { p, bruto, desconto, max, ok: desconto <= max + 0.001 };
+  }
+  async function salvarAdicionarCobranca() {
+    const m = S.modal;
+    if (!m || !m.cobranca) return;
+    const calc = cobrancaCalc();
+    if (!calc) return;
+    if (!calc.ok) {
+      toast("Desconto acima do máximo permitido (" + dinheiro(calc.max) + ")", "error");
+      return;
+    }
+    const c = m.c;
+    const btn = $("akp-ok");
+    if (btn) btn.disabled = true;
+    try {
+      const dados = {
+        produto_id: calc.p.id,
+        valor: Math.round((calc.bruto - calc.desconto) * 100) / 100,
+        valor_bruto: calc.bruto,
+        desconto: calc.desconto,
+        observacao_pagamento: val("akp-obs") || null,
+        descricao: calc.p.nome + " — " + c.nome,
+      };
+      let atual = null;
+      if (!c.avulsa) {
+        await garantirFluxo(c);
+        atual = c.lanc && !c.lanc.pago ? c.lanc : null;
+      }
+      let res;
+      if (atual) {
+        res = await db().from("lancamentos_financeiros").update(dados).eq("id", atual.id).select(COLS_LANC).single();
+      } else {
+        const hoje = hojeIso();
+        res = await db()
+          .from("lancamentos_financeiros")
+          .insert(Object.assign(dados, {
+            tipo: "Receita",
+            origem: "consulta",
+            natureza: "Consulta",
+            paciente_id: c.pacienteId || null,
+            paciente_nome: c.nome,
+            medico: c.medico || null,
+            especialidade: (c.f && c.f.especialidade) || null,
+            data: hoje,
+            vencimento: hoje,
+            pago: false,
+            status: "A receber",
+            etiqueta: "A receber",
+          }))
+          .select(COLS_LANC)
+          .single();
+      }
+      if (res.error) throw res.error;
+      S.lanc[res.data.id] = res.data;
+      if (!c.avulsa && c.f.lancamento_id !== res.data.id) await atualizarFluxo(c, { lancamento_id: res.data.id });
+      c.lanc = res.data;
+      fecharModal();
+      toast("Cobrança de " + dinheiro(res.data.valor) + " lançada" + (c.avulsa ? " no Faturamento" : ""), "success");
+      render();
+    } catch (e) {
+      console.error("[kanban] adicionar cobrança", e);
+      toast("Erro ao lançar cobrança: " + mensagemErro(e), "error");
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+  // Pelo prontuário (Ações › Adicionar cobrança): o card ativo do paciente;
+  // senão o concluído ou o agendado de hoje; sem card, cobrança avulsa.
+  async function adicionarCobranca(arg) {
+    try {
+      if (typeof arg === "string") {
+        const c = cardPorKey(arg);
+        if (c) abrirAdicionarCobranca(c);
+        return;
+      }
+      const pid = arg && arg.pacienteId;
+      if (!pid) {
+        toast("Abra um paciente para lançar a cobrança", "error");
+        return;
+      }
+      if (!S.carregado) await recarregar();
+      await carregarProdutos();
+      const hoje = hojeIso();
+      const doDia = (c) => new Date((c.f && (c.f.finalizado_em || c.f.chegada_em)) || c.horario).toLocaleDateString("sv-SE") === hoje;
+      const dele = S.carregado ? montarCards().filter((c) => String(c.pacienteId) === String(pid)) : [];
+      const c =
+        dele.find((x) => x.f && x.f.id === S.atendendo) ||
+        dele.find((x) => x.etapa.tipo !== "concluido" && x.etapa.tipo !== "agendado") ||
+        dele.find((x) => x.etapa.tipo === "concluido" && doDia(x)) ||
+        dele.find((x) => x.etapa.tipo === "agendado" && doDia(x)) || {
+          key: "avulsa:" + pid,
+          avulsa: true,
+          f: null,
+          ag: null,
+          etapa: null,
+          pacienteId: pid,
+          nome: (arg && arg.nome) || "Paciente",
+          medico: nomeUsuario(),
+          lanc: null,
+        };
+      abrirAdicionarCobranca(c);
+    } catch (e) {
+      console.error("[kanban] adicionar cobrança", e);
+      toast("Não foi possível abrir a cobrança: " + mensagemErro(e), "error");
     }
   }
 
@@ -1282,6 +1550,8 @@
       .map((a) => '<button onclick="AK.acao(\'' + a + "','" + esc(key) + '\')"><i class="ti ' + ACOES[a].icon + '"></i>' + ACOES[a].label + "</button>");
     if (c.ag && c.etapa.tipo === "agendado" && st !== "confirmado" && acaoPermitida("confirmar"))
       itens.push('<button onclick="AK.extra(\'confirmado\',\'' + esc(key) + '\')"><i class="ti ti-check"></i>Marcar como confirmado</button>');
+    if (acaoPermitida("cobrar"))
+      itens.push('<button onclick="AK.extra(\'cobranca\',\'' + esc(key) + '\')"><i class="ti ti-receipt-2"></i>Adicionar cobrança</button>');
     if (ehMedico())
       itens.push('<button onclick="AK.extra(\'detalhes\',\'' + esc(key) + '\')"><i class="ti ti-timeline"></i>Linha do tempo</button>');
     if (c.etapa.tipo !== "concluido" && acaoPermitida("reagendar"))
@@ -1354,7 +1624,7 @@
       await mover(c, destino, {});
     } catch (e) {
       console.error("[kanban] mover", e);
-      toast("Não foi possível mover: " + (e.message || e), "error");
+      toast("Não foi possível mover: " + mensagemErro(e), "error");
       recarregar();
     }
   }
@@ -1374,6 +1644,7 @@
       gatilho_notificar: false,
       gatilho_confirmar: false,
       gatilho_cobranca: false,
+      exige_pagamento: false,
       limite_minutos: 20,
       destinos_permitidos: [],
     };
@@ -1418,6 +1689,7 @@
       toggle("akg-notif", cfg.gatilho_notificar, "Notificar a equipe", "Aviso nos outros computadores abertos (recepção, enfermagem, consultório) quando um paciente entrar aqui.") +
       toggle("akg-conf", cfg.gatilho_confirmar, "Enviar confirmação pelo WhatsApp", "Usa o modelo de confirmação escolhido em WhatsApp dos pacientes › Automações.") +
       toggle("akg-cob", cfg.gatilho_cobranca, "Alertar pendência financeira", "Abre a cobrança se a consulta tiver valor em aberto.") +
+      toggle("akg-pag", cfg.exige_pagamento, "Não avançar sem pagamento realizado", "O paciente fica nesta etapa até a cobrança ser paga. Voltar para etapas anteriores continua liberado.") +
       "</div>" +
       '<div class="akt-sec sec-perm">Regras de movimento</div>' +
       '<div class="fld"><label>Desta etapa o card pode ir para</label><div class="akm-multi" id="akg-dest">' +
@@ -1454,6 +1726,7 @@
       gatilho_notificar: notificar,
       gatilho_confirmar: $("akg-conf").checked,
       gatilho_cobranca: $("akg-cob").checked,
+      exige_pagamento: $("akg-pag").checked,
       limite_minutos: num("akg-lim") || null,
       destinos_permitidos: Array.from(document.querySelectorAll("#akg-dest input:checked")).map((i) => i.value),
     };
@@ -1568,8 +1841,14 @@
         const ts = c.etapa.tipo === "consultorio" ? c.desde : agoraIso();
         await atualizarFluxo(c, c.f && c.f.chegada_em ? { chamado_em: ts } : { chamado_em: ts, chegada_em: ts });
       }
-      await acaoFinalizar(c, { consultaId });
-      toast(c.nome.split(" ")[0] + " movido para " + c.etapa.nome, "success");
+      const antes = c.etapa.id;
+      S.semModalPagamento = true;
+      try {
+        await acaoFinalizar(c, { consultaId });
+      } finally {
+        S.semModalPagamento = false;
+      }
+      if (c.etapa.id !== antes) toast(c.nome.split(" ")[0] + " movido para " + c.etapa.nome, "success");
     } catch (e) {
       console.error("[kanban] finalizar pelo prontuário", e);
     }
@@ -1722,12 +2001,15 @@
       fecharMenu();
       const c = cardPorKey(key);
       if (!c) return;
-      const run = a === "confirmado" ? marcarConfirmado : a === "falta" ? marcarFalta : abrirDetalhes;
+      const run = a === "confirmado" ? marcarConfirmado : a === "falta" ? marcarFalta : a === "cobranca" ? abrirAdicionarCobranca : abrirDetalhes;
       Promise.resolve(run(c)).catch((e) => toast("Erro: " + (e.message || e), "error"));
     },
     encaixe: abrirEncaixe,
     salvarEntrada,
     salvarCobranca,
+    adicionarCobranca,
+    cobrancaCalc,
+    salvarAdicionarCobranca,
     salvarReagendamento,
     salvarEncaixe,
     salvarTriagem,

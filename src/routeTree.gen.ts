@@ -83,6 +83,7 @@ import { Route as ApiProtocolosGerarIaRouteImport } from './routes/api/protocolo
 import { Route as ApiProtocolosSincronizarRouteImport } from './routes/api/protocolos/sincronizar'
 import { Route as ApiPublicCaptacaoMovelRouteImport } from './routes/api/public/captacao-movel'
 import { Route as ApiQuestionariosGerarIaRouteImport } from './routes/api/questionarios/gerar-ia'
+import { Route as ApiRecebimentoContaRouteImport } from './routes/api/recebimento/conta'
 import { Route as ApiSignatureAuthenticateRouteImport } from './routes/api/signature/authenticate'
 import { Route as ApiSignatureCredentialRouteImport } from './routes/api/signature/credential'
 import { Route as ApiSignatureLocalCertificateRouteImport } from './routes/api/signature/local-certificate'
@@ -128,6 +129,7 @@ import { Route as ApiPublicCrmClinicasIdRouteImport } from './routes/api/public/
 import { Route as ApiPublicCrmCuponsIdRouteImport } from './routes/api/public/crm/cupons.$id'
 import { Route as ApiPublicCrmPipeIdRouteImport } from './routes/api/public/crm/pipe.$id'
 import { Route as ApiPublicCrmUsuariosIdRouteImport } from './routes/api/public/crm/usuarios.$id'
+import { Route as ApiPublicWebhooksAsaasClinicaChaveRouteImport } from './routes/api/public/webhooks/asaas-clinica/$chave'
 import { Route as ApiPublicWebhooksWhatsappClinicaChaveRouteImport } from './routes/api/public/webhooks/whatsapp-clinica/$chave'
 import { Route as ApiPublicCrmAssinaturasIdCancelarRouteImport } from './routes/api/public/crm/assinaturas.$id.cancelar'
 import { Route as ApiPublicCrmAssinaturasIdReativarRouteImport } from './routes/api/public/crm/assinaturas.$id.reativar'
@@ -527,6 +529,11 @@ const ApiQuestionariosGerarIaRoute = ApiQuestionariosGerarIaRouteImport.update({
   path: '/api/questionarios/gerar-ia',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiRecebimentoContaRoute = ApiRecebimentoContaRouteImport.update({
+  id: '/api/recebimento/conta',
+  path: '/api/recebimento/conta',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSignatureAuthenticateRoute =
   ApiSignatureAuthenticateRouteImport.update({
     id: '/api/signature/authenticate',
@@ -773,6 +780,12 @@ const ApiPublicCrmUsuariosIdRoute = ApiPublicCrmUsuariosIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => ApiPublicCrmUsuariosRoute,
 } as any)
+const ApiPublicWebhooksAsaasClinicaChaveRoute =
+  ApiPublicWebhooksAsaasClinicaChaveRouteImport.update({
+    id: '/api/public/webhooks/asaas-clinica/$chave',
+    path: '/api/public/webhooks/asaas-clinica/$chave',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicWebhooksWhatsappClinicaChaveRoute =
   ApiPublicWebhooksWhatsappClinicaChaveRouteImport.update({
     id: '/api/public/webhooks/whatsapp-clinica/$chave',
@@ -909,6 +922,7 @@ export interface FileRoutesByFullPath {
   '/api/protocolos/sincronizar': typeof ApiProtocolosSincronizarRoute
   '/api/public/captacao-movel': typeof ApiPublicCaptacaoMovelRoute
   '/api/questionarios/gerar-ia': typeof ApiQuestionariosGerarIaRoute
+  '/api/recebimento/conta': typeof ApiRecebimentoContaRoute
   '/api/signature/authenticate': typeof ApiSignatureAuthenticateRoute
   '/api/signature/credential': typeof ApiSignatureCredentialRoute
   '/api/signature/local-certificate': typeof ApiSignatureLocalCertificateRoute
@@ -954,6 +968,7 @@ export interface FileRoutesByFullPath {
   '/api/public/crm/cupons/$id': typeof ApiPublicCrmCuponsIdRoute
   '/api/public/crm/pipe/$id': typeof ApiPublicCrmPipeIdRoute
   '/api/public/crm/usuarios/$id': typeof ApiPublicCrmUsuariosIdRouteWithChildren
+  '/api/public/webhooks/asaas-clinica/$chave': typeof ApiPublicWebhooksAsaasClinicaChaveRoute
   '/api/public/webhooks/whatsapp-clinica/$chave': typeof ApiPublicWebhooksWhatsappClinicaChaveRoute
   '/api/public/crm/assinaturas/$id/cancelar': typeof ApiPublicCrmAssinaturasIdCancelarRoute
   '/api/public/crm/assinaturas/$id/reativar': typeof ApiPublicCrmAssinaturasIdReativarRoute
@@ -1040,6 +1055,7 @@ export interface FileRoutesByTo {
   '/api/protocolos/sincronizar': typeof ApiProtocolosSincronizarRoute
   '/api/public/captacao-movel': typeof ApiPublicCaptacaoMovelRoute
   '/api/questionarios/gerar-ia': typeof ApiQuestionariosGerarIaRoute
+  '/api/recebimento/conta': typeof ApiRecebimentoContaRoute
   '/api/signature/authenticate': typeof ApiSignatureAuthenticateRoute
   '/api/signature/credential': typeof ApiSignatureCredentialRoute
   '/api/signature/local-certificate': typeof ApiSignatureLocalCertificateRoute
@@ -1085,6 +1101,7 @@ export interface FileRoutesByTo {
   '/api/public/crm/cupons/$id': typeof ApiPublicCrmCuponsIdRoute
   '/api/public/crm/pipe/$id': typeof ApiPublicCrmPipeIdRoute
   '/api/public/crm/usuarios/$id': typeof ApiPublicCrmUsuariosIdRouteWithChildren
+  '/api/public/webhooks/asaas-clinica/$chave': typeof ApiPublicWebhooksAsaasClinicaChaveRoute
   '/api/public/webhooks/whatsapp-clinica/$chave': typeof ApiPublicWebhooksWhatsappClinicaChaveRoute
   '/api/public/crm/assinaturas/$id/cancelar': typeof ApiPublicCrmAssinaturasIdCancelarRoute
   '/api/public/crm/assinaturas/$id/reativar': typeof ApiPublicCrmAssinaturasIdReativarRoute
@@ -1172,6 +1189,7 @@ export interface FileRoutesById {
   '/api/protocolos/sincronizar': typeof ApiProtocolosSincronizarRoute
   '/api/public/captacao-movel': typeof ApiPublicCaptacaoMovelRoute
   '/api/questionarios/gerar-ia': typeof ApiQuestionariosGerarIaRoute
+  '/api/recebimento/conta': typeof ApiRecebimentoContaRoute
   '/api/signature/authenticate': typeof ApiSignatureAuthenticateRoute
   '/api/signature/credential': typeof ApiSignatureCredentialRoute
   '/api/signature/local-certificate': typeof ApiSignatureLocalCertificateRoute
@@ -1217,6 +1235,7 @@ export interface FileRoutesById {
   '/api/public/crm/cupons/$id': typeof ApiPublicCrmCuponsIdRoute
   '/api/public/crm/pipe/$id': typeof ApiPublicCrmPipeIdRoute
   '/api/public/crm/usuarios/$id': typeof ApiPublicCrmUsuariosIdRouteWithChildren
+  '/api/public/webhooks/asaas-clinica/$chave': typeof ApiPublicWebhooksAsaasClinicaChaveRoute
   '/api/public/webhooks/whatsapp-clinica/$chave': typeof ApiPublicWebhooksWhatsappClinicaChaveRoute
   '/api/public/crm/assinaturas/$id/cancelar': typeof ApiPublicCrmAssinaturasIdCancelarRoute
   '/api/public/crm/assinaturas/$id/reativar': typeof ApiPublicCrmAssinaturasIdReativarRoute
@@ -1305,6 +1324,7 @@ export interface FileRouteTypes {
     | '/api/protocolos/sincronizar'
     | '/api/public/captacao-movel'
     | '/api/questionarios/gerar-ia'
+    | '/api/recebimento/conta'
     | '/api/signature/authenticate'
     | '/api/signature/credential'
     | '/api/signature/local-certificate'
@@ -1350,6 +1370,7 @@ export interface FileRouteTypes {
     | '/api/public/crm/cupons/$id'
     | '/api/public/crm/pipe/$id'
     | '/api/public/crm/usuarios/$id'
+    | '/api/public/webhooks/asaas-clinica/$chave'
     | '/api/public/webhooks/whatsapp-clinica/$chave'
     | '/api/public/crm/assinaturas/$id/cancelar'
     | '/api/public/crm/assinaturas/$id/reativar'
@@ -1436,6 +1457,7 @@ export interface FileRouteTypes {
     | '/api/protocolos/sincronizar'
     | '/api/public/captacao-movel'
     | '/api/questionarios/gerar-ia'
+    | '/api/recebimento/conta'
     | '/api/signature/authenticate'
     | '/api/signature/credential'
     | '/api/signature/local-certificate'
@@ -1481,6 +1503,7 @@ export interface FileRouteTypes {
     | '/api/public/crm/cupons/$id'
     | '/api/public/crm/pipe/$id'
     | '/api/public/crm/usuarios/$id'
+    | '/api/public/webhooks/asaas-clinica/$chave'
     | '/api/public/webhooks/whatsapp-clinica/$chave'
     | '/api/public/crm/assinaturas/$id/cancelar'
     | '/api/public/crm/assinaturas/$id/reativar'
@@ -1567,6 +1590,7 @@ export interface FileRouteTypes {
     | '/api/protocolos/sincronizar'
     | '/api/public/captacao-movel'
     | '/api/questionarios/gerar-ia'
+    | '/api/recebimento/conta'
     | '/api/signature/authenticate'
     | '/api/signature/credential'
     | '/api/signature/local-certificate'
@@ -1612,6 +1636,7 @@ export interface FileRouteTypes {
     | '/api/public/crm/cupons/$id'
     | '/api/public/crm/pipe/$id'
     | '/api/public/crm/usuarios/$id'
+    | '/api/public/webhooks/asaas-clinica/$chave'
     | '/api/public/webhooks/whatsapp-clinica/$chave'
     | '/api/public/crm/assinaturas/$id/cancelar'
     | '/api/public/crm/assinaturas/$id/reativar'
@@ -1698,6 +1723,7 @@ export interface RootRouteChildren {
   ApiProtocolosSincronizarRoute: typeof ApiProtocolosSincronizarRoute
   ApiPublicCaptacaoMovelRoute: typeof ApiPublicCaptacaoMovelRoute
   ApiQuestionariosGerarIaRoute: typeof ApiQuestionariosGerarIaRoute
+  ApiRecebimentoContaRoute: typeof ApiRecebimentoContaRoute
   ApiSignatureAuthenticateRoute: typeof ApiSignatureAuthenticateRoute
   ApiSignatureCredentialRoute: typeof ApiSignatureCredentialRoute
   ApiSignatureLocalCertificateRoute: typeof ApiSignatureLocalCertificateRoute
@@ -1739,6 +1765,7 @@ export interface RootRouteChildren {
   ApiSignatureIntegraBryLinkRoute: typeof ApiSignatureIntegraBryLinkRoute
   ApiSignatureIntegraBryPscsRoute: typeof ApiSignatureIntegraBryPscsRoute
   ApiSignatureIntegraBrySignRoute: typeof ApiSignatureIntegraBrySignRoute
+  ApiPublicWebhooksAsaasClinicaChaveRoute: typeof ApiPublicWebhooksAsaasClinicaChaveRoute
   ApiPublicWebhooksWhatsappClinicaChaveRoute: typeof ApiPublicWebhooksWhatsappClinicaChaveRoute
   ApiPublicCrmAssinaturasIdCancelarRoute: typeof ApiPublicCrmAssinaturasIdCancelarRoute
   ApiPublicCrmAssinaturasIdReativarRoute: typeof ApiPublicCrmAssinaturasIdReativarRoute
@@ -2265,6 +2292,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiQuestionariosGerarIaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/recebimento/conta': {
+      id: '/api/recebimento/conta'
+      path: '/api/recebimento/conta'
+      fullPath: '/api/recebimento/conta'
+      preLoaderRoute: typeof ApiRecebimentoContaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/signature/authenticate': {
       id: '/api/signature/authenticate'
       path: '/api/signature/authenticate'
@@ -2580,6 +2614,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCrmUsuariosIdRouteImport
       parentRoute: typeof ApiPublicCrmUsuariosRoute
     }
+    '/api/public/webhooks/asaas-clinica/$chave': {
+      id: '/api/public/webhooks/asaas-clinica/$chave'
+      path: '/api/public/webhooks/asaas-clinica/$chave'
+      fullPath: '/api/public/webhooks/asaas-clinica/$chave'
+      preLoaderRoute: typeof ApiPublicWebhooksAsaasClinicaChaveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/webhooks/whatsapp-clinica/$chave': {
       id: '/api/public/webhooks/whatsapp-clinica/$chave'
       path: '/api/public/webhooks/whatsapp-clinica/$chave'
@@ -2836,6 +2877,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiProtocolosSincronizarRoute: ApiProtocolosSincronizarRoute,
   ApiPublicCaptacaoMovelRoute: ApiPublicCaptacaoMovelRoute,
   ApiQuestionariosGerarIaRoute: ApiQuestionariosGerarIaRoute,
+  ApiRecebimentoContaRoute: ApiRecebimentoContaRoute,
   ApiSignatureAuthenticateRoute: ApiSignatureAuthenticateRoute,
   ApiSignatureCredentialRoute: ApiSignatureCredentialRoute,
   ApiSignatureLocalCertificateRoute: ApiSignatureLocalCertificateRoute,
@@ -2878,6 +2920,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSignatureIntegraBryLinkRoute: ApiSignatureIntegraBryLinkRoute,
   ApiSignatureIntegraBryPscsRoute: ApiSignatureIntegraBryPscsRoute,
   ApiSignatureIntegraBrySignRoute: ApiSignatureIntegraBrySignRoute,
+  ApiPublicWebhooksAsaasClinicaChaveRoute:
+    ApiPublicWebhooksAsaasClinicaChaveRoute,
   ApiPublicWebhooksWhatsappClinicaChaveRoute:
     ApiPublicWebhooksWhatsappClinicaChaveRoute,
   ApiPublicCrmAssinaturasIdCancelarRoute:

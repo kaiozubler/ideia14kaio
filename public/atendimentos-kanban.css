@@ -59,6 +59,11 @@
 .ak-av{width:30px;height:30px;border-radius:11px;background:linear-gradient(135deg,#d1fae5,#a7f3d0);display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;color:#047857;flex-shrink:0}
 .ak-id{flex:1;min-width:0}
 .ak-name{font-size:12.5px;font-weight:600;color:#1e293b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ak-name-row{display:flex;align-items:center;gap:5px;min-width:0}
+.ak-cifrao{flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font-size:11px;cursor:help}
+.ak-cifrao.aberto{color:#e11d48;background:rgba(225,29,72,.12)}
+.ak-cifrao.pago{color:#16a34a;background:rgba(22,163,74,.12)}
+.ak-col-lock{display:inline-flex;color:#b45309;font-size:14px;cursor:help;flex-shrink:0}
 .ak-sub{font-size:10.5px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ak-video{display:inline-flex;align-items:center;gap:3px;margin-top:3px;font-size:10px;font-weight:700;padding:1px 7px;border-radius:999px;background:rgba(52,211,153,.16);color:#059669}
 .ak-menu-btn{width:24px;height:24px;border:0;background:transparent;color:#94a3b8;border-radius:9px;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
