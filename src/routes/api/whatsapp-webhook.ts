@@ -247,7 +247,27 @@ export const Route = createFileRoute("/api/whatsapp-webhook")({
               return Response.json({ ok: true });
             }
           } catch (e) {
-            console.error("[whatsapp-webhook] Falha ao checar idempotência, seguindo mesmo assim:", e);
+            // O upsert falhou (ex.: índice único ausente no banco — o que fez
+            // as mensagens recebidas pararem de ser gravadas a partir de
+            // 25/09/2026 sem ninguém perceber). Grava com insert simples,
+            // porque a trava anti-loop conta essas linhas: sem elas, nada
+            // impede um loop de respostas.
+            console.error("[whatsapp-webhook] Falha no upsert de idempotência, gravando com insert:", e);
+            const { error: insErro } = await supabaseAdmin.from("whatsapp_messages").insert({
+              wa_from: telefonePaciente,
+              direction: "inbound",
+              message_type: messageType,
+              content: textoRecebido,
+              wa_message_id: msg.id,
+            } as never);
+            if (insErro) {
+              if ((insErro as { code?: string }).code === "23505") {
+                console.warn("[whatsapp-webhook] Mensagem duplicada/reentregue pela Meta, ignorando:", msg.id);
+                return Response.json({ ok: true });
+              }
+              console.error("[whatsapp-webhook] Falha ao gravar mensagem recebida — sem responder:", insErro.message);
+              return Response.json({ ok: true });
+            }
           }
         } else {
           await supabaseAdmin.from("whatsapp_messages").insert({

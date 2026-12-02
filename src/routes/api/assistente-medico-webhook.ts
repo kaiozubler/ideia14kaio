@@ -621,10 +621,27 @@ export const Route = createFileRoute("/api/assistente-medico-webhook")({
             // (foi exatamente isso que aconteceu quando o índice único da
             // primeira versão desta migration não batia com este upsert) —
             // loga e segue processando a mensagem normalmente.
-            console.error(
-              "[assistente-medico-webhook] Falha ao checar idempotência, seguindo mesmo assim:",
-              e,
-            );
+            // O upsert falhou (ex.: índice único ausente no banco — o que fez
+            // as mensagens recebidas pararem de ser gravadas a partir de
+            // 25/09/2026 sem ninguém perceber). Grava com insert simples,
+            // porque a trava anti-loop conta essas linhas: sem elas, nada
+            // impede um loop de respostas.
+            console.error("[assistente-medico-webhook] Falha no upsert de idempotência, gravando com insert:", e);
+            const { error: insErro } = await supabaseAdmin.from("whatsapp_messages").insert({
+              wa_from: telefoneRemetente,
+              direction: "inbound",
+              message_type: messageType,
+              content: textoRecebido,
+              wa_message_id: msg.id,
+            } as never);
+            if (insErro) {
+              if ((insErro as { code?: string }).code === "23505") {
+                console.warn("[assistente-medico-webhook] Mensagem duplicada/reentregue pela Meta, ignorando:", msg.id);
+                return Response.json({ ok: true });
+              }
+              console.error("[assistente-medico-webhook] Falha ao gravar mensagem recebida — sem responder:", insErro.message);
+              return Response.json({ ok: true });
+            }
           }
         } else {
           // Sem wa_message_id (não deveria acontecer em mensagens reais) —
@@ -665,6 +682,12 @@ export const Route = createFileRoute("/api/assistente-medico-webhook")({
             "Ajuste o telefone em Configurações > Minha equipe > Meu usuário para que cada número " +
             "pertença a um único cadastro.";
           await enviarWhatsApp(telefoneRemetente, aviso);
+          await supabaseAdmin.from("whatsapp_messages").insert({
+            wa_from: telefoneRemetente,
+            direction: "outbound",
+            message_type: "text",
+            content: aviso,
+          });
           console.error(
             "[assistente-medico-webhook] Telefone AMBÍGUO — corresponde a mais de um usuário, acesso recusado por segurança:",
             telefoneRemetente,
@@ -676,6 +699,12 @@ export const Route = createFileRoute("/api/assistente-medico-webhook")({
             "Olá! Não encontrei nenhum médico cadastrado com este número. " +
             "Confirme se o telefone está salvo em Configurações > Minha equipe > Meu usuário e tente novamente.";
           await enviarWhatsApp(telefoneRemetente, aviso);
+          await supabaseAdmin.from("whatsapp_messages").insert({
+            wa_from: telefoneRemetente,
+            direction: "outbound",
+            message_type: "text",
+            content: aviso,
+          });
           console.warn(
             "[assistente-medico-webhook] Nenhum médico encontrado para o telefone remetente",
             telefoneRemetente,
@@ -689,6 +718,12 @@ export const Route = createFileRoute("/api/assistente-medico-webhook")({
             "este canal é exclusivo para médicos gerarem receita, atestado, exame ou mexer na agenda. " +
             "Se isso não deveria estar assim, fale com o responsável da clínica.";
           await enviarWhatsApp(telefoneRemetente, aviso);
+          await supabaseAdmin.from("whatsapp_messages").insert({
+            wa_from: telefoneRemetente,
+            direction: "outbound",
+            message_type: "text",
+            content: aviso,
+          });
           console.warn(
             "[assistente-medico-webhook] Telefone pertence a usuário sem cargo de médico (tipo_user), acesso negado:",
             telefoneRemetente,
