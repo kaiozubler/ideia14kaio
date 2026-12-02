@@ -1,0 +1,77 @@
+/* SERVIÇOS E PAGAMENTOS — Liquid glass (mesmo padrão de agendamento-online.css) */
+#s-servicos-pagamentos{font-size:13px;color:#374151;font-family:inherit;max-width:960px}
+.sp-head{display:flex;justify-content:space-between;align-items:flex-end;margin:12px 0 18px;flex-wrap:wrap;gap:12px}
+.sp-head h1{font-size:22px;font-weight:700;color:#111827;margin:0;letter-spacing:-.4px}
+.sp-head p{font-size:12px;color:#6b7280;margin:3px 0 0}
+
+.sp-panel{background:rgba(255,255,255,.62);backdrop-filter:blur(18px) saturate(1.6);border:1px solid rgba(255,255,255,.75);border-radius:24px;box-shadow:0 4px 24px rgba(80,120,180,.1);padding:20px;margin-bottom:16px}
+.sp-vazio{display:flex;align-items:center;justify-content:center;gap:8px;color:#6b7280;padding:32px}
+.sp-titulo{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.sp-titulo h2{font-size:15px;font-weight:700;color:#111827;margin:0}
+.sp-titulo p{font-size:12px;color:#6b7280;margin:3px 0 0}
+
+.sp-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 18px;border-radius:50px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;transition:.15s;background:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.9);color:#374151;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.sp-btn:hover{transform:translateY(-1px)}
+.sp-btn.primary{background:linear-gradient(135deg,#10b981,#059669);color:#fff;border-color:transparent;box-shadow:0 2px 12px rgba(16,185,129,.35)}
+.sp-btn[disabled]{opacity:.5;cursor:not-allowed;transform:none}
+.sp-icone{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:10px;background:none;border:none;color:#6b7280;cursor:pointer;font-size:16px}
+.sp-icone:hover{background:rgba(255,255,255,.9);color:#059669}
+
+.sp-grid{display:grid;gap:12px;grid-template-columns:2fr 1fr}
+.sp-campo{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:#6b7280}
+.sp-campo small{font-weight:400;color:#9ca3af}
+.sp-largo{grid-column:1/-1}
+.sp-linha{display:flex;gap:6px}
+.sp-input{width:100%;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1px solid rgba(200,210,220,.7);background:rgba(255,255,255,.75);font-size:13px;color:#111827;font-family:inherit;outline:none;resize:vertical}
+.sp-input:focus{border-color:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.15)}
+.sp-curto{width:76px;flex-shrink:0}
+.sp-acoes{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+
+.sp-aviso{display:flex;align-items:flex-start;gap:8px;padding:12px 16px;margin-bottom:16px;border-radius:16px;background:rgba(254,243,199,.7);border:1px solid rgba(251,191,36,.35);color:#92400e;font-size:12.5px}
+.sp-aviso i{font-size:16px;margin-top:1px}
+
+.sp-lista{display:flex;flex-direction:column;gap:8px}
+.sp-item{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto auto;align-items:center;gap:16px;padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.85)}
+.sp-item.padrao{border-color:rgba(245,158,11,.45);box-shadow:0 0 0 3px rgba(245,158,11,.08)}
+.sp-item.inativo .sp-item-id,.sp-item.inativo .sp-item-num{opacity:.55}
+.sp-item-nome{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700;color:#111827}
+.sp-item-desc{font-size:12px;color:#6b7280;margin-top:2px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.sp-item-num{display:flex;flex-direction:column;align-items:flex-end;white-space:nowrap}
+.sp-item-num b{font-size:14px;color:#111827;font-variant-numeric:tabular-nums}
+.sp-item-num small{font-size:11px;color:#6b7280}
+.sp-tag{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:20px;background:rgba(245,158,11,.15);color:#b45309}
+.sp-tag.cinza{background:rgba(148,163,184,.2);color:#64748b}
+
+.sp-switch{display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:12px;font-weight:600;color:#374151;white-space:nowrap}
+.sp-switch input{position:absolute;opacity:0;pointer-events:none}
+.sp-switch span{width:34px;height:20px;border-radius:20px;background:#d1d5db;position:relative;transition:.15s;flex-shrink:0}
+.sp-switch span:after{content:"";position:absolute;width:16px;height:16px;left:2px;top:2px;border-radius:50%;background:#fff;transition:.15s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.sp-switch input:checked+span{background:#10b981}
+.sp-switch input[data-a="padrao"]:checked+span{background:#f59e0b}
+.sp-switch input:checked+span:after{left:16px}
+.sp-switch input:disabled+span{opacity:.45}
+.sp-switch input:disabled~em{color:#9ca3af}
+.sp-switch input:focus-visible+span{outline:2px solid #059669;outline-offset:2px}
+.sp-switch em{font-style:normal}
+
+.sp-padrao{display:inline-flex;align-items:center;gap:4px}
+.sp-tip{position:relative;color:#9ca3af;font-size:15px;cursor:help;outline:none}
+.sp-tip:hover,.sp-tip:focus-visible{color:#b45309}
+.sp-tip:after{content:attr(data-tip);position:absolute;bottom:calc(100% + 8px);right:-8px;width:260px;padding:9px 11px;border-radius:12px;background:#111827;color:#f9fafb;font-size:11.5px;font-weight:500;line-height:1.45;font-family:inherit;white-space:normal;box-shadow:0 8px 24px rgba(0,0,0,.2);opacity:0;visibility:hidden;transform:translateY(4px);transition:.15s;z-index:20;pointer-events:none}
+.sp-tip:hover:after,.sp-tip:focus-visible:after{opacity:1;visibility:visible;transform:none}
+
+@media(max-width:760px){
+  .sp-grid{grid-template-columns:1fr}
+  .sp-item{grid-template-columns:minmax(0,1fr) auto;row-gap:10px}
+  .sp-item-num{align-items:flex-start}
+  .sp-tip:after{right:auto;left:-120px}
+}
+
+/* ----- Adicionar cobrança (modal do atendimento/kanban) ----- */
+.akp-resumo{display:flex;flex-direction:column;gap:4px;margin-top:12px;padding:12px 14px;border-radius:14px;background:rgba(16,185,129,.07);border:1px solid rgba(16,185,129,.2);font-size:12.5px;color:#374151}
+.akp-resumo div{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
+.akp-resumo .tot{font-weight:700;font-size:14px;color:#065f46;border-top:1px dashed rgba(16,185,129,.35);padding-top:6px;margin-top:2px}
+.akp-desc-prod{font-size:11.5px;color:#6b7280;margin-top:4px}
+.akp-linha{display:flex;gap:6px}
+.akm .akp-linha input{flex:1 1 auto;min-width:0;width:auto}
+.akm .akp-linha select{flex:0 0 78px;width:78px}

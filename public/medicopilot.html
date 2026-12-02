@@ -16,8 +16,8 @@
     <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js"></script>
     <script src="https://unpkg.com/@daily-co/daily-js"></script>
     <link rel="stylesheet" href="equipe.css" />
-    <link rel="stylesheet" href="atendimentos-kanban.css?v=4" />
-    <script src="atendimentos-kanban.js?v=5" defer></script>
+    <link rel="stylesheet" href="atendimentos-kanban.css?v=5" />
+    <script src="atendimentos-kanban.js?v=6" defer></script>
     <link rel="stylesheet" href="paciente-protocolos.css" />
     <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
     <script src="integra-bry-connect.js" defer></script>
@@ -40,6 +40,8 @@
     <script src="comunicacao-whatsapp.js?v=1" defer></script>
     <link rel="stylesheet" href="agendamento-online.css?v=1" />
     <script src="agendamento-online.js?v=1" defer></script>
+    <link rel="stylesheet" href="servicos-pagamentos.css?v=2" />
+    <script src="servicos-pagamentos.js?v=2" defer></script>
     <script src="conversas-pacientes.js?v=1" defer></script>
     <link rel="stylesheet" href="captacao-smartphone.css?v=2" />
     <script src="captacao-smartphone.js?v=2" defer></script>
@@ -3318,6 +3320,9 @@
                             <div class="dm-item" onclick="closeDropdown()">
                               <i class="ti ti-paperclip"></i> Anexar arquivo
                             </div>
+                            <div class="dm-item green" onclick="closeDropdown();window.AK&&AK.adicionarCobranca({pacienteId:currentPatient&&currentPatient.id,nome:currentPatient&&currentPatient.name})">
+                              <i class="ti ti-cash"></i> Adicionar cobrança
+                            </div>
                             <div class="dm-item blue" onclick="closeDropdown();openNovoAgendamentoFromPatient()">
                               <i class="ti ti-calendar-plus"></i> Agendar paciente
                             </div>
@@ -4468,6 +4473,16 @@
               </div>
             </div>
             <div class="cfg-group">
+              <div class="cfg-group-title">Financeiro</div>
+              <div class="cfg-cards">
+                <div class="cfg-card" onclick="goScreen('servicos-pagamentos')">
+                  <div class="cfg-ico"><i class="ti ti-receipt-2"></i></div>
+                  <div class="cfg-card-title">Serviços e pagamentos</div>
+                  <div class="cfg-card-desc">Cadastre produtos e serviços com valor e desconto máximo, defina o produto padrão e configure o recebimento.</div>
+                </div>
+              </div>
+            </div>
+            <div class="cfg-group">
               <div class="cfg-group-title">Assinatura</div>
               <div class="cfg-cards">
                 <div class="cfg-card" onclick="goScreen('meu-plano')">
@@ -4489,6 +4504,8 @@
           <div id="s-whatsapp-pacientes" style="display:none"></div>
           <!-- SCREEN: AGENDAMENTO ONLINE (link público do paciente — agendamento-online.js) -->
           <div id="s-agendamento-online" style="display:none"></div>
+          <!-- SCREEN: SERVIÇOS E PAGAMENTOS (produtos cobrados no atendimento — servicos-pagamentos.js) -->
+          <div id="s-servicos-pagamentos" style="display:none"></div>
 
           <!-- SCREEN: MINHA EQUIPE -->
           <div id="s-equipe" style="display:none"></div>
@@ -7210,13 +7227,13 @@ if(!telaPermitidaPapel(name)){showToast('Área disponível apenas para o médico
                                                                 const el=document.getElementById('s-'+s);
                                                                 if(el)el.style.display='none';
                                                               });
-                                                              ['conversas','protocolos','questionarios','faturamento','meu-plano','whatsapp-pacientes','agendamento-online'].forEach(s=>{const el=document.getElementById('s-'+s);if(el)el.style.display='none';});
+                                                              ['conversas','protocolos','questionarios','faturamento','meu-plano','whatsapp-pacientes','agendamento-online','servicos-pagamentos'].forEach(s=>{const el=document.getElementById('s-'+s);if(el)el.style.display='none';});
                                                               const el=document.getElementById('s-'+name);
                                                               if(el)el.style.display=name==='patient-detail'?'flex':'block';
                                                               document.querySelectorAll('.sb-item').forEach(i=>i.classList.remove('active'));
                                                               const nav=document.getElementById('nav-'+name);
                                                               if(nav)nav.classList.add('active');
-                                                              const titles={atendimentos:'Atendimentos',patients:'Pacientes',conversas:'Conversas',agenda:'Agenda',receitas:'Receitas e Atestados',protocolos:'Protocolos',questionarios:'Questionário',faturamento:'Faturamento',indicadores:'Indicadores',secretaria:'Secretária digital',anamnese:'Gerador de Anamnese',copiloto:'Copiloto de consulta','base-conhecimento':'Base de conhecimento',configuracoes:'Configurações',equipe:'Minha equipe',clinica:'Minha clínica','meu-plano':'Meu plano','whatsapp-pacientes':'WhatsApp dos pacientes','agendamento-online':'Agendamento online','mapa-familiar':'Mapa Familiar'};
+                                                              const titles={atendimentos:'Atendimentos',patients:'Pacientes',conversas:'Conversas',agenda:'Agenda',receitas:'Receitas e Atestados',protocolos:'Protocolos',questionarios:'Questionário',faturamento:'Faturamento',indicadores:'Indicadores',secretaria:'Secretária digital',anamnese:'Gerador de Anamnese',copiloto:'Copiloto de consulta','base-conhecimento':'Base de conhecimento',configuracoes:'Configurações',equipe:'Minha equipe',clinica:'Minha clínica','meu-plano':'Meu plano','whatsapp-pacientes':'WhatsApp dos pacientes','agendamento-online':'Agendamento online','servicos-pagamentos':'Serviços e pagamentos','mapa-familiar':'Mapa Familiar'};
                                                               const pt=document.getElementById('page-title');
                                                               pt.textContent=titles[name]||'Paciente';
                                                               pt.style.cursor='';
@@ -7238,6 +7255,7 @@ if(!telaPermitidaPapel(name)){showToast('Área disponível apenas para o médico
                                                               if(name==='meu-plano'&&typeof initMeuPlano==='function')initMeuPlano();
                                                               if(name==='whatsapp-pacientes'&&typeof initWhatsappPacientes==='function')initWhatsappPacientes();
                   if(name==='agendamento-online'&&typeof initAgendamentoOnline==='function')initAgendamentoOnline();
+                  if(name==='servicos-pagamentos'&&typeof initServicosPagamentos==='function')initServicosPagamentos();
                                                               if(name!=='conversas'&&typeof pararConversas==='function')pararConversas();
                                                               if(name==='base-conhecimento'&&typeof initBaseConhecimento==='function')initBaseConhecimento();
                                                               if(['secretaria','anamnese','copiloto'].includes(name)){
