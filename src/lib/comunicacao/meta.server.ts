@@ -53,6 +53,9 @@ export type Conexao = {
   ultimo_evento_em: string | null;
   access_token_cifrado: string | null;
   app_secret_cifrado: string | null;
+  /** 'manual' = App próprio da clínica; 'parceiro' = cadastro integrado pelo App do MediCopilot. */
+  modo: "manual" | "parceiro";
+  pin_registro_cifrado: string | null;
 };
 
 export type ConexaoComSegredos = Conexao & { accessToken: string | null; appSecret: string | null };

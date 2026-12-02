@@ -25,6 +25,7 @@ async function resposta(request: Request, idMedico: string) {
   if (!c) return Response.json({ configurado: false });
   return Response.json({
     configurado: true,
+    modo: c.modo || "manual",
     meta_app_id: c.meta_app_id,
     meta_business_id: c.meta_business_id,
     waba_id: c.waba_id,
@@ -147,7 +148,8 @@ export const Route = createFileRoute("/api/comunicacao/conexao")({
             atual.phone_number_id !== campos.phone_number_id ||
             atual.graph_api_version !== campos.graph_api_version;
 
-          const linha: Record<string, unknown> = { id_medico: userId, ...campos };
+          // Credenciais coladas à mão = App próprio da clínica.
+          const linha: Record<string, unknown> = { id_medico: userId, modo: "manual", ...campos };
           if (token) linha.access_token_cifrado = await cifrar(token);
           if (secret) linha.app_secret_cifrado = await cifrar(secret);
           if (body.regenerar_verify_token === true) {
@@ -173,11 +175,21 @@ export const Route = createFileRoute("/api/comunicacao/conexao")({
         const userId = await getUserIdFromRequest(request);
         if (!userId) return Response.json({ error: "unauthorized" }, { status: 401 });
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        // Modo parceiro: tira o App do MediCopilot da WABA da clínica (melhor esforço).
+        try {
+          const { carregarConexao, graph } = await import("@/lib/comunicacao/meta.server");
+          const c = await carregarConexao(supabaseAdmin, userId);
+          if (c?.modo === "parceiro" && c.waba_id && c.accessToken)
+            await graph(c, `${c.waba_id}/subscribed_apps`, { method: "DELETE" });
+        } catch (e) {
+          console.error("[comunicacao/conexao] falha ao cancelar assinatura na WABA:", e);
+        }
         const { error } = await (supabaseAdmin as any)
           .from("comunicacao_whatsapp_conexoes")
           .update({
             access_token_cifrado: null,
             app_secret_cifrado: null,
+            pin_registro_cifrado: null,
             status: "desconectado",
             phone_number_id: null,
             numero_exibicao: null,
