@@ -287,7 +287,11 @@
       midia = '<button onclick="cvAbrirMidia(\'' + m.id + '\')" style="display:flex;align-items:center;gap:6px;margin-bottom:5px;padding:6px 10px;border-radius:8px;border:none;cursor:pointer;font-size:11.5px;font-weight:600;background:' +
         (me ? "#f3f4f6;color:#111827" : "rgba(255,255,255,.25);color:#fff") + '"><i class="ti ti-paperclip"></i>' + esc(m.midia.filename || rot) + "</button>";
     }
-    var selo = m.tipo === "template" ? '<div style="font-size:10px;font-weight:700;opacity:.65;margin-bottom:3px"><i class="ti ti-template"></i> Modelo</div>' : "";
+    var estiloSelo = '<div style="font-size:10px;font-weight:700;opacity:.65;margin-bottom:3px">';
+    var selo = m.tipo === "template" ? estiloSelo + '<i class="ti ti-template"></i> Modelo</div>'
+      : me && m.origem === "celular" ? estiloSelo + '<i class="ti ti-device-mobile"></i> Pelo celular</div>'
+      : m.origem === "historico" ? estiloSelo + '<i class="ti ti-history"></i> Importada do celular</div>'
+      : "";
     var erro = m.status === "falhou" && m.erro ? '<div style="font-size:10.5px;color:#dc2626;margin-top:4px">Falhou: ' + esc(m.erro) + "</div>" : "";
     var h = new Date(m.criada_em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
     return (

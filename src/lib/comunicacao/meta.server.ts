@@ -56,6 +56,13 @@ export type Conexao = {
   /** 'manual' = App próprio da clínica; 'parceiro' = cadastro integrado pelo App do MediCopilot. */
   modo: "manual" | "parceiro";
   pin_registro_cifrado: string | null;
+  /** Número que continua no app WhatsApp Business do celular (coexistência). */
+  coexistencia?: boolean;
+  coexistencia_conectada_em?: string | null;
+  historico_status?: "pendente" | "em_andamento" | "concluido" | "recusado" | "erro" | null;
+  historico_progresso?: number | null;
+  historico_erro?: string | null;
+  contatos_sincronizados_em?: string | null;
 };
 
 export type ConexaoComSegredos = Conexao & { accessToken: string | null; appSecret: string | null };

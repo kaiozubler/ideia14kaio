@@ -31,6 +31,11 @@ import {
  *   META_PARCEIRO_SOLUTION_ID   (opcional) ID da solução conjunta com o Solution Partner
  *   META_PARCEIRO_GRAPH_VERSION (opcional) versão da Graph API, padrão VERSAO_PADRAO
  *
+ * Campos do webhook a assinar no App do MediCopilot: messages,
+ * message_template_status_update, phone_number_quality_update, account_update
+ * e, para a coexistência com o app do celular, smb_message_echoes,
+ * smb_app_state_sync e history.
+ *
  * Sem App ID, App Secret ou Config ID o cadastro integrado fica indisponível
  * (a tela mostra só o modo manual) e o webhook único recusa tudo.
  */
@@ -231,12 +236,90 @@ export async function concluirCadastro(db: Db, idMedico: string, p: PedidoConexa
     webhook_assinado_em: agora,
     // O webhook único é verificado uma vez no App do MediCopilot, não por clínica.
     webhook_verificado_em: agora,
+    coexistencia: !!p.coexistencia,
+    coexistencia_conectada_em: p.coexistencia ? agora : null,
+    historico_status: p.coexistencia ? "pendente" : null,
+    historico_progresso: null,
+    historico_erro: null,
+    contatos_sincronizados_em: null,
   };
   const { error } = await db
     .from("comunicacao_whatsapp_conexoes")
     .upsert(linha, { onConflict: "id_medico" });
   if (error) throw new Error(error.message);
-  return { ...dados, avisos };
+
+  if (p.coexistencia) {
+    const r = await solicitarSincronizacaoCelular(db, { ...c, coexistencia_conectada_em: agora });
+    if (r.erro) avisos.push(r.erro);
+  }
+
+  // Primeiro número da clínica: submete os modelos padrão para aprovação.
+  const { enviarModelosPadraoNaPrimeiraConexao, avisoModelosPadrao } =
+    await import("./modelos-padrao.server");
+  const padrao = await enviarModelosPadraoNaPrimeiraConexao(db, {
+    ...c,
+    meta_app_id: cfg.appId,
+    status: "conectado",
+  }).catch((e) => {
+    console.error("[comunicacao/parceiro] modelos padrão:", e);
+    return null;
+  });
+  const aviso = avisoModelosPadrao(padrao);
+  if (aviso) avisos.push(aviso);
+  return { ...dados, avisos, modelos_padrao: padrao };
+}
+
+/** Prazo da Meta para pedir contatos e histórico depois da conexão em coexistência. */
+export const PRAZO_SINCRONIZACAO_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Coexistência: pede à Meta os contatos do app WhatsApp Business do celular
+ * (smb_app_state_sync) e o histórico de conversas (history). Os dados chegam
+ * depois, por partes, no webhook do parceiro. A Meta só aceita o pedido nas
+ * primeiras 24h após a conexão e uma vez por tipo; um tipo já pedido não
+ * impede o outro.
+ */
+export async function solicitarSincronizacaoCelular(
+  db: Db,
+  c: ConexaoComSegredos,
+): Promise<{ erro: string | null }> {
+  const inicio = c.coexistencia_conectada_em ? Date.parse(c.coexistencia_conectada_em) : NaN;
+  if (!Number.isFinite(inicio) || Date.now() - inicio > PRAZO_SINCRONIZACAO_MS) {
+    return {
+      erro:
+        "O prazo de 24 horas da Meta para importar contatos e conversas do celular já passou. " +
+        "As mensagens novas continuam chegando normalmente.",
+    };
+  }
+  const falhas: string[] = [];
+  for (const tipo of ["smb_app_state_sync", "history"] as const) {
+    try {
+      await graph(c, `${c.phone_number_id}/smb_app_data`, {
+        method: "POST",
+        body: { messaging_product: "whatsapp", sync_type: tipo },
+      });
+    } catch (e) {
+      falhas.push(
+        (tipo === "history" ? "conversas" : "contatos") +
+          (e instanceof Error ? `: ${e.message}` : ""),
+      );
+    }
+  }
+  const historicoFalhou = falhas.some((f) => f.startsWith("conversas"));
+  await db
+    .from("comunicacao_whatsapp_conexoes")
+    .update({
+      historico_status: historicoFalhou ? "erro" : "em_andamento",
+      historico_erro: falhas.length ? falhas.join(" · ") : null,
+    })
+    .eq("id_medico", c.id_medico);
+  return {
+    erro: falhas.length
+      ? "Não foi possível pedir a importação do celular (" +
+        falhas.join("; ") +
+        '). Tente de novo em "Importar do celular" nas próximas 24 horas.'
+      : null,
+  };
 }
 
 /** Clínicas em modo parceiro ligadas a uma WABA (entry.id do webhook). */

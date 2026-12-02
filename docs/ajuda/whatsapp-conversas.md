@@ -11,7 +11,12 @@ Existem dois canais diferentes. O WhatsApp dos pacientes é o número da sua cl�
 ## Como conecto o WhatsApp da clínica?
 palavras: conectar whatsapp, API da Meta, WhatsApp Business, credenciais
 
-Em Configurações > WhatsApp dos pacientes, aba Conexão, informe as credenciais do WhatsApp Business da sua clínica na Meta (incluindo o App Secret) e configure o webhook com o endereço mostrado na tela. As credenciais ficam guardadas criptografadas e são só da sua clínica.
+Em Configurações > WhatsApp dos pacientes, aba Conexão, clique em "Conectar WhatsApp": uma janela da Meta abre dentro do MediCopilot para você entrar com o Facebook da clínica e confirmar o número. Não é preciso criar App nem configurar webhook. Quem prefere um App próprio na Meta pode usar a "Conexão manual (avançado)", informando as credenciais e o webhook mostrados na tela.
+
+## Posso continuar usando o WhatsApp Business no celular?
+palavras: coexistência, celular, whatsapp business app, mesmo número, importar conversas, contatos do celular
+
+Sim. Na aba Conexão, clique em "Já uso o WhatsApp Business no celular" e siga a janela da Meta, que pede para ler um QR Code no app do celular. O número continua funcionando no celular e no MediCopilot ao mesmo tempo: as mensagens enviadas pelo celular aparecem em Conversas com o selo "Pelo celular", e os lembretes automáticos saem pelo mesmo número. Nas primeiras 24 horas o MediCopilot importa os contatos e até 6 meses de conversas do celular, se a clínica permitir no app; as conversas importadas ficam em finalizadas. Se a importação falhar, use "Importar do celular" na aba Conexão dentro desse prazo.
 
 ## O que são modelos de mensagem?
 palavras: template, modelo aprovado, mensagem aprovada, Meta aprovar

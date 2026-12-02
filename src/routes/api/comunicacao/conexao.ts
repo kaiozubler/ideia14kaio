@@ -48,6 +48,12 @@ async function resposta(request: Request, idMedico: string) {
     webhook_assinado_em: c.webhook_assinado_em,
     webhook_verificado_em: c.webhook_verificado_em,
     ultimo_evento_em: c.ultimo_evento_em,
+    coexistencia: !!c.coexistencia,
+    coexistencia_conectada_em: c.coexistencia_conectada_em ?? null,
+    historico_status: c.historico_status ?? null,
+    historico_progresso: c.historico_progresso ?? null,
+    historico_erro: c.historico_erro ?? null,
+    contatos_sincronizados_em: c.contatos_sincronizados_em ?? null,
   });
 }
 
