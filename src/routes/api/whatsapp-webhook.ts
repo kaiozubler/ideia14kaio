@@ -259,12 +259,22 @@ export const Route = createFileRoute("/api/whatsapp-webhook")({
           });
         }
 
+        // Anti-loop: outro robô/resposta automática do outro lado faria os
+        // dois lados se responderem sem fim (ver src/lib/whatsapp/antiLoop.server.ts).
+        const { podeResponder, podeEnviarAviso } = await import("@/lib/whatsapp/antiLoop.server");
+        if (!(await podeResponder(supabaseAdmin, telefonePaciente, "whatsapp-webhook"))) {
+          return Response.json({ ok: true });
+        }
+
         const config = await resolverMedicoPorNumero(supabaseAdmin, phoneNumberId);
         if (!config) {
           console.warn("[whatsapp-webhook] Nenhum médico configurado para phone_number_id", phoneNumberId);
           return Response.json({ ok: true });
         }
         if (!config.agendamento_ativo) {
+          if (!(await podeEnviarAviso(supabaseAdmin, telefonePaciente, "whatsapp-webhook"))) {
+            return Response.json({ ok: true });
+          }
           const aviso = "Olá! O agendamento automático por aqui está temporariamente desativado. Por favor, entre em contato diretamente com a clínica.";
            await enviarWhatsApp(telefonePaciente, aviso);
           await supabaseAdmin.from("whatsapp_messages").insert({

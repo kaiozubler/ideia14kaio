@@ -638,7 +638,26 @@ export const Route = createFileRoute("/api/assistente-medico-webhook")({
           });
         }
 
+        // Anti-loop: outro robô/resposta automática do outro lado faria os
+        // dois lados se responderem sem fim (ver src/lib/whatsapp/antiLoop.server.ts).
+        const { podeResponder, podeEnviarAviso } = await import("@/lib/whatsapp/antiLoop.server");
+        if (!(await podeResponder(supabaseAdmin, telefoneRemetente, "assistente-medico-webhook"))) {
+          return Response.json({ ok: true });
+        }
+
         const medico = await resolverMedicoPorTelefone(supabaseAdmin, telefoneRemetente);
+        if (medico && ("ambiguo" in medico || !medico.isMedico)) {
+          if (!(await podeEnviarAviso(supabaseAdmin, telefoneRemetente, "assistente-medico-webhook"))) {
+            return Response.json({ ok: true });
+          }
+        }
+        if (!medico && !(await podeEnviarAviso(supabaseAdmin, telefoneRemetente, "assistente-medico-webhook"))) {
+          console.warn(
+            "[assistente-medico-webhook] Nenhum médico encontrado para o telefone remetente (já avisado, sem resposta)",
+            telefoneRemetente,
+          );
+          return Response.json({ ok: true });
+        }
         if (medico && "ambiguo" in medico) {
           const aviso =
             "Olá! Este número está associado a mais de um cadastro no sistema, então não consigo " +
