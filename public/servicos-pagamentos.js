@@ -10,6 +10,9 @@
   var salvando = false;
   var editando = null; // null = formulário fechado; {} = novo; produto = edição
   var erroCarga = false;
+  var conta = null; // status do Recebimento online (/api/recebimento/conta)
+  var contaErro = false;
+  var salvandoConta = false;
 
   var TIP_PADRAO =
     "Ativar essa opção fará o sistema ignorar os demais produtos e considerará todas as consultas como sendo apenas este produto";
@@ -112,8 +115,8 @@
     }
     r.innerHTML =
       '<button class="btn ghost sm" onclick="goScreen(\'configuracoes\')"><i class="ti ti-arrow-left"></i> Voltar</button>' +
-      '<div class="sp-head"><div><h1>Serviços e pagamentos</h1><p>Produtos cobrados nos atendimentos e regras de pagamento.</p></div>' +
-      '<button type="button" class="sp-btn" data-a="config-pagamento"><i class="ti ti-settings-dollar"></i> Configuração de pagamento</button></div>' +
+      '<div class="sp-head"><div><h1>Serviços e pagamentos</h1><p>Produtos cobrados nos atendimentos e regras de pagamento.</p></div></div>' +
+      recebimentoHtml() +
       corpo;
   }
 
@@ -189,21 +192,162 @@
     }
   }
 
+  // ---------- Recebimento online (conta Asaas da clínica) ----------
+  // A chave nunca volta do servidor: /api/recebimento/conta devolve só status,
+  // nome/documento mascarado e os 4 últimos caracteres da chave.
+
+  async function api(metodo, body) {
+    var s = window.sb ? (await window.sb.auth.getSession()).data.session : null;
+    if (!s) throw new Error("Sessão expirada. Entre novamente.");
+    var opts = { method: metodo, headers: { Authorization: "Bearer " + s.access_token } };
+    if (body) {
+      opts.headers["Content-Type"] = "application/json";
+      opts.body = JSON.stringify(body);
+    }
+    var resp = await fetch("/api/recebimento/conta", opts);
+    var data = await resp.json().catch(function () {
+      return {};
+    });
+    if (!resp.ok) throw new Error(data.message || data.error || "Erro " + resp.status);
+    return data;
+  }
+
+  async function carregarConta() {
+    try {
+      conta = await api("GET");
+      contaErro = false;
+    } catch (e) {
+      console.error("recebimento online", e);
+      contaErro = true;
+    }
+    render();
+  }
+
+  function dataHora(iso) {
+    if (!iso) return "";
+    var d = new Date(iso);
+    return isNaN(d) ? "" : d.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+  }
+
+  function recebimentoHtml() {
+    var corpo;
+    if (contaErro) {
+      corpo = '<div class="sp-vazio"><i class="ti ti-alert-triangle"></i> Não foi possível carregar o recebimento online.</div>';
+    } else if (!conta) {
+      corpo = '<div class="sp-vazio"><i class="ti ti-loader-2"></i> Carregando…</div>';
+    } else if (conta.conectado) {
+      corpo =
+        '<div class="sp-conta">' +
+        '<span class="sp-selo ok"><i class="ti ti-circle-check"></i> Conectado</span>' +
+        '<span class="sp-selo ' + (conta.ambiente === "production" ? "prod" : "teste") + '">' +
+        (conta.ambiente === "production" ? "Produção" : "Sandbox (teste)") + "</span>" +
+        "<div><b>" + esc(conta.conta_nome || "Conta Asaas") + "</b>" +
+        (conta.conta_documento ? " · " + esc(conta.conta_documento) : "") +
+        '<small>Chave ••••' + esc(conta.api_key_final || "") +
+        (conta.ultimo_evento_em ? " · último aviso do Asaas em " + esc(dataHora(conta.ultimo_evento_em)) : " · aguardando o primeiro aviso do Asaas") +
+        "</small></div></div>";
+    } else {
+      corpo =
+        '<div class="sp-conta"><span class="sp-selo">Não conectado</span>' +
+        "<div><small>Conecte a conta Asaas da clínica para gerar links de pagamento (PIX, cartão ou boleto). O dinheiro cai direto na conta da clínica.</small></div></div>";
+    }
+    var botao = "";
+    if (conta && conta.pode_configurar) {
+      botao = '<button type="button" class="sp-btn' + (conta.conectado ? "" : " primary") + '" data-a="config-pagamento"><i class="ti ti-plug-connected"></i> ' +
+        (conta.conectado ? "Gerenciar" : "Conectar Asaas") + "</button>";
+    }
+    return (
+      '<div class="sp-panel">' +
+      '<div class="sp-titulo"><div><h2>Recebimento online</h2><p>Links de pagamento enviados ao paciente, com baixa automática.</p></div>' + botao + "</div>" +
+      corpo +
+      (conta && !conta.pode_configurar ? '<p class="sp-nota"><i class="ti ti-lock"></i> Só o titular da clínica configura o recebimento online.</p>' : "") +
+      "</div>"
+    );
+  }
+
   function abrirConfigPagamento() {
     var ov = document.getElementById("modal-overlay");
-    if (!ov) return;
+    if (!ov || !conta || !conta.pode_configurar) return;
     var velho = document.getElementById("m-sp-config-pagamento");
     if (velho) velho.remove();
+    var amb = conta.ambiente || "sandbox";
     ov.insertAdjacentHTML(
       "beforeend",
-      '<div class="modal akm" id="m-sp-config-pagamento" style="display:none;width:460px">' +
+      '<div class="modal akm" id="m-sp-config-pagamento" style="display:none;width:500px">' +
         '<div class="mhd"><div class="akm-ic g-emerald"><i class="ti ti-settings-dollar"></i></div>' +
-        '<div class="akm-ht"><span class="mhd-title">Configuração de pagamento</span><span class="akm-sub">Como a clínica recebe dos pacientes</span></div>' +
+        '<div class="akm-ht"><span class="mhd-title">Recebimento online</span><span class="akm-sub">Conta Asaas da clínica</span></div>' +
         '<button class="mclose" onclick="closeModal()"><i class="ti ti-x"></i></button></div>' +
-        '<div class="mbody"><p class="akm-hint" style="margin:0"><i class="ti ti-info-circle"></i> Em breve: dados de recebimento (chave PIX, conta, link de pagamento e cartão). Por enquanto as cobranças são registradas como recebidas na tela do atendimento e no Faturamento.</p></div>' +
-        '<div class="mfoot"><button class="btn" onclick="closeModal()">Fechar</button></div></div>',
+        '<div class="mbody">' +
+        '<ol class="sp-passos">' +
+        "<li>Crie ou acesse a conta da clínica em <b>asaas.com</b> (para testar, use <b>sandbox.asaas.com</b>).</li>" +
+        "<li>No Asaas, vá em <b>Integrações › Chaves de API</b> e gere uma chave.</li>" +
+        "<li>Cole a chave abaixo. O MediCopilot confere a chave e cadastra sozinho o aviso de pagamento (webhook).</li></ol>" +
+        '<label class="sp-campo">Ambiente<select class="sp-input" id="sp-rec-amb">' +
+        '<option value="sandbox"' + (amb === "sandbox" ? " selected" : "") + ">Sandbox (teste, sem dinheiro real)</option>" +
+        '<option value="production"' + (amb === "production" ? " selected" : "") + ">Produção</option></select></label>" +
+        '<label class="sp-campo" style="margin-top:10px">Chave de API' +
+        '<input class="sp-input" id="sp-rec-chave" type="password" autocomplete="off" spellcheck="false" placeholder="' +
+        (conta.conectado ? "Salva (••••" + esc(conta.api_key_final || "") + "). Cole outra para trocar" : "$aact_...") + '" />' +
+        "<small>Fica guardada cifrada no servidor e não aparece de novo na tela.</small></label>" +
+        '<p class="akm-hint"><i class="ti ti-info-circle"></i> As taxas de cada pagamento são cobradas pelo Asaas, direto na conta da clínica.</p>' +
+        "</div>" +
+        '<div class="mfoot">' +
+        (conta.conectado ? '<button class="btn" id="sp-rec-desconectar" style="margin-right:auto;color:#b91c1c">Desconectar</button>' : "") +
+        '<button class="btn" onclick="closeModal()">Cancelar</button>' +
+        '<button class="btn primary" id="sp-rec-salvar"><i class="ti ti-plug-connected"></i> ' + (conta.conectado ? "Trocar chave" : "Conectar") + "</button></div></div>",
     );
+    document.getElementById("sp-rec-salvar").addEventListener("click", conectar);
+    var d = document.getElementById("sp-rec-desconectar");
+    if (d) d.addEventListener("click", desconectar);
     if (typeof window.openModal === "function") window.openModal("sp-config-pagamento");
+  }
+
+  function travarModal(texto) {
+    ["sp-rec-salvar", "sp-rec-desconectar"].forEach(function (id) {
+      var b = document.getElementById(id);
+      if (b) b.disabled = !!texto;
+    });
+    var s = document.getElementById("sp-rec-salvar");
+    if (s)
+      s.innerHTML = texto
+        ? '<i class="ti ti-loader-2"></i> ' + texto
+        : '<i class="ti ti-plug-connected"></i> ' + (conta && conta.conectado ? "Trocar chave" : "Conectar");
+  }
+
+  async function conectar() {
+    if (salvandoConta) return;
+    var chave = (document.getElementById("sp-rec-chave").value || "").trim();
+    var ambiente = document.getElementById("sp-rec-amb").value;
+    if (!chave) return toast("Cole a chave de API do Asaas", "error");
+    salvandoConta = true;
+    travarModal("Conferindo no Asaas…");
+    try {
+      conta = await api("POST", { ambiente: ambiente, api_key: chave });
+      toast("Conta Asaas conectada", "success");
+      if (typeof window.closeModal === "function") window.closeModal();
+    } catch (e) {
+      toast(e.message || String(e), "error");
+      travarModal(null);
+    }
+    salvandoConta = false;
+    render();
+  }
+
+  async function desconectar() {
+    if (salvandoConta) return;
+    if (!window.confirm("Desconectar a conta Asaas? Novos links de pagamento deixam de ser gerados. Cobranças já criadas continuam no Asaas.")) return;
+    salvandoConta = true;
+    travarModal("Desconectando…");
+    try {
+      conta = await api("DELETE");
+      toast("Conta Asaas desconectada", "success");
+      if (typeof window.closeModal === "function") window.closeModal();
+    } catch (e) {
+      toast(e.message || String(e), "error");
+      travarModal(null);
+    }
+    salvandoConta = false;
+    render();
   }
 
   function aoClicar(ev) {
@@ -262,6 +406,7 @@
     carregando = true;
     editando = null;
     render();
+    carregarConta();
     try {
       await carregar();
     } catch (e) {

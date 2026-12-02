@@ -15,5 +15,5 @@
 - Every AI route that spends gateway credits (except the rate-limited public sales chat `/api/suporte-ia`) requires a verified Supabase bearer token, and caller-supplied ids (doctor, alias owner) are replaced by the token's user, because anonymous callers must not spend credits or act for another doctor.
 - Doctor-authored prompts (anamnese models) and chat histories are sent only as user/assistant messages; system messages are fixed on the server, because callers must not override system instructions.
 - Public contract flow (`/api/contratacao*`, `/api/asaas/checkout`) identifies a contract by an HMAC-signed reference (`src/lib/contratacao/ref.server.ts`), never the bare uuid, because there is no account yet to own the row.
-- Webhooks fail closed: WhatsApp requires `WHATSAPP_APP_SECRET`, Asaas requires `ASAAS_WEBHOOK_TOKEN`, reminders require `COMUNICACAO_HOOK_SECRET`, because an unset secret must not open the endpoint.
+- Webhooks fail closed: WhatsApp requires `WHATSAPP_APP_SECRET`, Asaas requires `ASAAS_WEBHOOK_TOKEN`, a clinic's Asaas webhook requires that clinic's own encrypted token, reminders require `COMUNICACAO_HOOK_SECRET`, because an unset secret must not open the endpoint.
 - Public form/term submissions only link a `paciente_id` that belongs to the form/term owner, because the link parameter is caller-controlled.
