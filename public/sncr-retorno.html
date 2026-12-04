@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
+  <title>SNCR — MediCopilot</title>
+  <style>
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f1f5f9; color: #0f172a; display: flex; min-height: 100vh; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
+    .card { background: #fff; border-radius: 14px; max-width: 460px; width: 100%; padding: 24px; box-shadow: 0 10px 40px rgba(15, 23, 42, .12); }
+    h1 { font-size: 16px; margin: 0 0 10px; }
+    p { font-size: 13.5px; line-height: 1.55; color: #475569; margin: 0 0 10px; }
+    .ok { color: #166534; } .erro { color: #b91c1c; }
+    a { color: #0E6E5D; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1 id="titulo">Solicitando numeração ao SNCR…</h1>
+    <p id="texto">Aguarde alguns segundos.</p>
+    <p><a href="/medicopilot.html" id="voltar" style="display:none">Voltar ao MediCopilot</a></p>
+  </div>
+<script>
+/* Retorno do login gov.br do SNCR (ver public/sncr.js).
+   O session_id é de uso único, vale 30 s e está preso a esta origem; o
+   access_token também vale 30 s e não tem refresh. Por isso a troca e o
+   pedido de numeração acontecem aqui, em sequência, e o resultado vai para
+   a aba do app, que grava os números no banco. */
+(function () {
+  'use strict';
+  var PEDIDO_KEY = 'sncr.pedido', RESULTADO_KEY = 'sncr.resultado', MESSAGE_TYPE = 'sncr_resultado';
+  var VALIDADE_MS = 10 * 60 * 1000;
+  var BASES = {
+    'https://api-gateway.hmg.apps.anvisa.gov.br/api-sncr/api/v1/': 1,
+    'https://api-gateway.prd.apps.anvisa.gov.br/api-sncr/api/v1/': 1
+  };
+
+  function el(id) { return document.getElementById(id); }
+  function mostra(titulo, texto, classe) {
+    el('titulo').textContent = titulo;
+    el('titulo').className = classe || '';
+    el('texto').textContent = texto;
+  }
+  function ler(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } }
+
+  function concluir(res) {
+    try { localStorage.setItem(RESULTADO_KEY, JSON.stringify(res)); } catch (_) {}
+    var temOpener = false;
+    try {
+      if (window.opener && !window.opener.closed) {
+        window.opener.postMessage({ type: MESSAGE_TYPE, pedidoId: res.pedidoId }, location.origin);
+        temOpener = true;
+      }
+    } catch (_) {}
+    if (res.ok) {
+      var qtd = res.inicio ? ('bloco ' + res.inicio + ' a ' + res.fim) : ((res.numeros || []).length + ' número(s)');
+      mostra('Numeração recebida', 'Recebido do SNCR: ' + qtd + ' (' + res.tipo + '). ' +
+        (temOpener ? 'Os números estão sendo salvos no MediCopilot; esta aba pode ser fechada.' : 'Volte ao MediCopilot e abra o painel do SNCR para salvar os números.'), 'ok');
+      if (temOpener) setTimeout(function () { try { window.close(); } catch (_) {} }, 2500);
+    } else {
+      mostra('Não foi possível obter a numeração', res.erro || 'Erro desconhecido.', 'erro');
+    }
+    el('voltar').style.display = temOpener ? 'none' : '';
+  }
+
+  function textoErro(status, corpo) {
+    var m = '';
+    if (corpo && typeof corpo === 'object') {
+      m = corpo.mensagem || corpo.message || corpo.error || corpo.detail || corpo.title || '';
+      if (!m && Array.isArray(corpo.errors)) m = corpo.errors.map(function (e) { return e.message || e.defaultMessage || e; }).join('; ');
+    } else if (typeof corpo === 'string') {
+      m = corpo.slice(0, 300);
+    }
+    var base = { 400: 'Pedido recusado pelo SNCR', 401: 'Login gov.br não autorizado ou expirado', 403: 'Acesso negado pelo SNCR', 404: 'Inscrição ou prescritor não encontrado no SNCR', 500: 'Erro interno no SNCR' }[status] || ('Erro ' + status + ' no SNCR');
+    return base + (m ? ': ' + m : '.');
+  }
+
+  async function lerCorpo(resp) {
+    var t = await resp.text();
+    try { return JSON.parse(t); } catch (_) { return t; }
+  }
+
+  // "[2411.1-00.0000001, 2411.1-00.0000002]" (string) ou array.
+  function listaNumeros(d) {
+    var v = d && (d.numeracoesReceita != null ? d.numeracoesReceita : d.numeroReceita);
+    if (Array.isArray(v)) return v.map(String).map(function (s) { return s.trim(); }).filter(Boolean);
+    if (typeof v === 'string') {
+      return v.replace(/^\s*\[|\]\s*$/g, '').split(',').map(function (s) { return s.replace(/["']/g, '').trim(); }).filter(Boolean);
+    }
+    return [];
+  }
+
+  async function executar() {
+    var params = new URLSearchParams(location.search);
+    var sessionId = params.get('session_id');
+    // Tira o session_id da barra de endereço e do histórico.
+    try { history.replaceState(null, '', location.pathname); } catch (_) {}
+
+    var pedido = ler(PEDIDO_KEY);
+    // Pedido de uso único: sai do storage antes do POST, para que recarregar
+    // esta página nunca peça números de novo.
+    try { localStorage.removeItem(PEDIDO_KEY); } catch (_) {}
+
+    if (!sessionId) {
+      var erroUrl = params.get('error') || params.get('erro');
+      return concluir({ ok: false, erro: erroUrl ? ('O SNCR devolveu: ' + erroUrl) : 'O SNCR não devolveu o session_id. Inicie o pedido de novo pelo MediCopilot.' });
+    }
+    if (!pedido || !pedido.base || !BASES[pedido.base] || Date.now() - pedido.criado > VALIDADE_MS) {
+      return concluir({ ok: false, erro: 'Pedido não encontrado ou expirado. Inicie de novo pelo painel do SNCR no MediCopilot.' });
+    }
+    var basico = { pedidoId: pedido.id, ambiente: pedido.ambiente, tipo: pedido.tipo, conselho: pedido.conselho, uf: pedido.uf, documento: pedido.documento };
+
+    var token;
+    try {
+      var rt = await fetch(pedido.base + 'auth/token?session_id=' + encodeURIComponent(sessionId), { method: 'GET', credentials: 'omit' });
+      var ct = await lerCorpo(rt);
+      if (!rt.ok || !ct || !ct.access_token) {
+        return concluir(Object.assign({ ok: false, erro: 'Falha ao obter o token do SNCR — ' + textoErro(rt.status, ct) }, basico));
+      }
+      token = ct.access_token;
+    } catch (e) {
+      return concluir(Object.assign({ ok: false, erro: 'Não foi possível falar com o SNCR (token): ' + (e.message || e) }, basico));
+    }
+
+    try {
+      var rn = await fetch(pedido.base + pedido.endpoint, {
+        method: 'POST',
+        credentials: 'omit',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify(pedido.corpo)
+      });
+      var cn = await lerCorpo(rn);
+      if (!rn.ok) return concluir(Object.assign({ ok: false, erro: textoErro(rn.status, cn) }, basico));
+      if (pedido.endpoint.indexOf('receita-especial-retencao') >= 0) {
+        if (!cn || !cn.inicio || !cn.fim) return concluir(Object.assign({ ok: false, erro: 'Resposta do SNCR sem o intervalo de números.' }, basico));
+        return concluir(Object.assign({ ok: true, inicio: String(cn.inicio), fim: String(cn.fim), quantidade: cn.quantidade, mensagem: cn.mensagem || '' }, basico));
+      }
+      var nums = listaNumeros(cn);
+      if (!nums.length) return concluir(Object.assign({ ok: false, erro: 'O SNCR não devolveu números.' + (cn && cn.mensagem ? ' ' + cn.mensagem : '') }, basico));
+      return concluir(Object.assign({ ok: true, numeros: nums, saldo: cn.saldoReceitas, mensagem: cn.mensagem || '' }, basico));
+    } catch (e) {
+      return concluir(Object.assign({ ok: false, erro: 'Não foi possível falar com o SNCR (numeração): ' + (e.message || e) }, basico));
+    }
+  }
+
+  executar();
+})();
+</script>
+</body>
+</html>

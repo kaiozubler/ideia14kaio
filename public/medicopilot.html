@@ -26,6 +26,7 @@
     <script src="lme-estabelecimentos.js?v=2" defer></script>
     <script src="lme-documentos-uf.js?v=2" defer></script>
     <script src="receituario-controlado.js" defer></script>
+    <script src="sncr.js?v=1" defer></script>
     <script src="medicamentos-vigencia.js?v=1" defer></script>
     <script src="receitas-validade.js?v=1" defer></script>
     <link rel="stylesheet" href="protocolos.css?v=2" />
@@ -6382,6 +6383,10 @@
       <div class="modal wide" id="m-receita" style="display:none;width:660px">
         <div class="mhd">
           <span class="mhd-title"><i class="ti ti-prescription"></i> Emitir receita</span>
+          <button type="button" onclick="window.SNCR && SNCR.abrirPainel()" title="Solicitar e consultar numeração de receitas no SNCR (Anvisa)"
+            style="margin-left:auto;margin-right:8px;font-size:12px;font-weight:600;padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0E6E5D;cursor:pointer;display:flex;align-items:center;gap:5px">
+            <i class="ti ti-numbers"></i> Numeração SNCR
+          </button>
           <button class="mclose" onclick="closeModal()"><i class="ti ti-x"></i></button>
         </div>
         <div id="rx-tabs-row" style="display:flex;gap:4px;padding:10px 20px 0;border-bottom:1px solid #e2e8f0">
