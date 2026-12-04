@@ -1105,16 +1105,25 @@ export type Database = {
         Row: {
           access_token_cifrado: string | null
           app_secret_cifrado: string | null
+          coexistencia: boolean
+          coexistencia_conectada_em: string | null
+          contatos_sincronizados_em: string | null
           created_at: string
           graph_api_version: string
+          historico_erro: string | null
+          historico_progresso: number | null
+          historico_status: string | null
           id_medico: string
           messaging_limit_tier: string | null
           meta_app_id: string | null
           meta_business_id: string | null
+          modelos_padrao_enviados_em: string | null
+          modo: string
           nome_verificado: string | null
           nome_waba: string | null
           numero_exibicao: string | null
           phone_number_id: string | null
+          pin_registro_cifrado: string | null
           quality_rating: string | null
           status: string
           testado_em: string | null
@@ -1131,16 +1140,25 @@ export type Database = {
         Insert: {
           access_token_cifrado?: string | null
           app_secret_cifrado?: string | null
+          coexistencia?: boolean
+          coexistencia_conectada_em?: string | null
+          contatos_sincronizados_em?: string | null
           created_at?: string
           graph_api_version?: string
+          historico_erro?: string | null
+          historico_progresso?: number | null
+          historico_status?: string | null
           id_medico: string
           messaging_limit_tier?: string | null
           meta_app_id?: string | null
           meta_business_id?: string | null
+          modelos_padrao_enviados_em?: string | null
+          modo?: string
           nome_verificado?: string | null
           nome_waba?: string | null
           numero_exibicao?: string | null
           phone_number_id?: string | null
+          pin_registro_cifrado?: string | null
           quality_rating?: string | null
           status?: string
           testado_em?: string | null
@@ -1156,16 +1174,25 @@ export type Database = {
         Update: {
           access_token_cifrado?: string | null
           app_secret_cifrado?: string | null
+          coexistencia?: boolean
+          coexistencia_conectada_em?: string | null
+          contatos_sincronizados_em?: string | null
           created_at?: string
           graph_api_version?: string
+          historico_erro?: string | null
+          historico_progresso?: number | null
+          historico_status?: string | null
           id_medico?: string
           messaging_limit_tier?: string | null
           meta_app_id?: string | null
           meta_business_id?: string | null
+          modelos_padrao_enviados_em?: string | null
+          modo?: string
           nome_verificado?: string | null
           nome_waba?: string | null
           numero_exibicao?: string | null
           phone_number_id?: string | null
+          pin_registro_cifrado?: string | null
           quality_rating?: string | null
           status?: string
           testado_em?: string | null
@@ -1177,6 +1204,37 @@ export type Database = {
           webhook_assinado_em?: string | null
           webhook_chave?: string
           webhook_verificado_em?: string | null
+        }
+        Relationships: []
+      }
+      comunicacao_whatsapp_contatos: {
+        Row: {
+          atualizado_em: string
+          created_at: string
+          id: string
+          id_medico: string
+          nome: string | null
+          origem: string
+          telefone: string
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_em?: string
+          created_at?: string
+          id?: string
+          id_medico: string
+          nome?: string | null
+          origem?: string
+          telefone: string
+        }
+        Update: {
+          atualizado_em?: string
+          created_at?: string
+          id?: string
+          id_medico?: string
+          nome?: string | null
+          origem?: string
+          telefone?: string
         }
         Relationships: []
       }
@@ -1308,6 +1366,7 @@ export type Database = {
           midia: Json | null
           modelo_id: string | null
           modelo_parametros: Json | null
+          origem: string
           status: string
           status_em: string | null
           tipo: string
@@ -1328,6 +1387,7 @@ export type Database = {
           midia?: Json | null
           modelo_id?: string | null
           modelo_parametros?: Json | null
+          origem?: string
           status?: string
           status_em?: string | null
           tipo?: string
@@ -1347,6 +1407,7 @@ export type Database = {
           midia?: Json | null
           modelo_id?: string | null
           modelo_parametros?: Json | null
+          origem?: string
           status?: string
           status_em?: string | null
           tipo?: string
@@ -1398,6 +1459,7 @@ export type Database = {
           meta_template_id: string | null
           motivo_rejeicao: string | null
           nome: string
+          origem: string
           parameter_format: string
           rodape: string | null
           sincronizado_em: string | null
@@ -1420,6 +1482,7 @@ export type Database = {
           meta_template_id?: string | null
           motivo_rejeicao?: string | null
           nome: string
+          origem?: string
           parameter_format?: string
           rodape?: string | null
           sincronizado_em?: string | null
@@ -1441,6 +1504,7 @@ export type Database = {
           meta_template_id?: string | null
           motivo_rejeicao?: string | null
           nome?: string
+          origem?: string
           parameter_format?: string
           rodape?: string | null
           sincronizado_em?: string | null
