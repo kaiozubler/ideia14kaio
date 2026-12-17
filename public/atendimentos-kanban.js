@@ -1850,38 +1850,127 @@
 
   /* ---------- prontuário ---------- */
   // "Salvar e finalizar" no prontuário conclui o card do paciente no kanban.
-  async function onConsultaFinalizada(pacienteId, consultaId) {
+  // Card do quadro ligado a este atendimento: pela consulta gravada no card
+  // ou pelo agendamento que a gerou.
+  function cardDoAtendimento(consultaId, agendamentoId) {
+    return (
+      montarCards().find(
+        (c) =>
+          (consultaId && c.f && String(c.f.consulta_id) === String(consultaId)) ||
+          (agendamentoId && c.ag && String(c.ag.id) === String(agendamentoId)),
+      ) || null
+    );
+  }
+
+  // O médico iniciou pelo prontuário um atendimento da agenda: o card vai
+  // para o consultório (como em "Chamar para o consultório"), sem reabrir a
+  // tela. Fora do quadro aberto (outro dia), a agenda registra o comparecimento.
+  async function onConsultaIniciada(pacienteId, consultaId, agendamentoId) {
     try {
       if (!S.carregado) await recarregar();
+      const c = cardDoAtendimento(consultaId, agendamentoId);
+      if (!c) {
+        if (agendamentoId) {
+          await db()
+            .from("agendamentos")
+            .update({ status: "compareceu" })
+            .eq("id", agendamentoId)
+            .or(
+              "status.is.null,status.not.in.(atendido,compareceu,faltou,cancelado,cancelada,reagendado)",
+            );
+        }
+        return;
+      }
+      if (c.etapa.tipo === "concluido" || (c.f && (c.f.chamado_em || c.f.finalizado_em))) return;
+      const patch = { chamado_em: agoraIso() };
+      if (!(c.f && c.f.chegada_em)) patch.chegada_em = patch.chamado_em;
+      if (consultaId && !(c.f && c.f.consulta_id)) patch.consulta_id = consultaId;
+      await atualizarFluxo(c, patch);
+      await registrarPresenca(c);
+      S.atendendo = c.f.id;
+      await seguir(c, "atender");
+    } catch (e) {
+      console.error("[kanban] iniciar pelo prontuário", e);
+    }
+  }
+
+  async function onConsultaFinalizada(pacienteId, consultaId, agendamentoId) {
+    try {
+      if (!S.carregado) await recarregar();
+      // Atendimento ligado a um card ou agendamento: fecha exatamente esse.
+      const ligado = cardDoAtendimento(consultaId, agendamentoId);
+      if (ligado) {
+        if (ligado.etapa.tipo !== "concluido") await finalizarCard(ligado, consultaId);
+        return;
+      }
+      if (agendamentoId) {
+        // Consulta de outro dia (fora do quadro aberto): agenda e card dela
+        // também ficam como atendidos.
+        await db().from("agendamentos").update({ status: "atendido" }).eq("id", agendamentoId);
+        await db()
+          .from("atendimento_fluxo")
+          .update({ finalizado_em: agoraIso(), consulta_id: consultaId })
+          .eq("agendamento_id", agendamentoId)
+          .is("finalizado_em", null);
+        return;
+      }
+      if (consultaId) {
+        const { data } = await db()
+          .from("atendimento_fluxo")
+          .update({ finalizado_em: agoraIso() })
+          .eq("consulta_id", consultaId)
+          .is("finalizado_em", null)
+          .select("id");
+        if (data && data.length) return;
+      }
+      // Atendimento avulso (sem agenda): conclui o card do paciente que está
+      // na clínica ou, sem a recepção ter registrado a chegada, a consulta de
+      // hoje mais próxima do horário atual — nunca um card de outro atendimento.
       const hoje = hojeIso();
-      const ativos = montarCards().filter((c) => c.pacienteId === pacienteId && c.etapa.tipo !== "concluido");
+      const ativos = montarCards().filter(
+        (c) =>
+          c.pacienteId === pacienteId &&
+          c.etapa.tipo !== "concluido" &&
+          !(c.f && c.f.consulta_id && String(c.f.consulta_id) !== String(consultaId)),
+      );
       const naClinica = ativos.filter((c) => c.etapa.tipo !== "agendado");
-      // Atendido sem a recepção registrar a chegada: conclui a consulta de hoje
-      // mais próxima do horário atual.
       const agendadoHoje = ativos
-        .filter((c) => c.etapa.tipo === "agendado" && new Date(c.horario).toLocaleDateString("sv-SE") === hoje)
-        .sort((a, b) => Math.abs(new Date(a.horario) - agora()) - Math.abs(new Date(b.horario) - agora()))[0];
+        .filter(
+          (c) =>
+            c.etapa.tipo === "agendado" && new Date(c.horario).toLocaleDateString("sv-SE") === hoje,
+        )
+        .sort(
+          (a, b) =>
+            Math.abs(new Date(a.horario) - agora()) - Math.abs(new Date(b.horario) - agora()),
+        )[0];
       const c =
         naClinica.find((x) => x.f && x.f.id === S.atendendo) ||
         naClinica.find((x) => x.etapa.tipo === "consultorio") ||
         naClinica.sort((a, b) => new Date(b.desde) - new Date(a.desde))[0] ||
         agendadoHoje;
-      if (!c) return;
-      if (!(c.f && c.f.chamado_em)) {
-        const ts = c.etapa.tipo === "consultorio" ? c.desde : agoraIso();
-        await atualizarFluxo(c, c.f && c.f.chegada_em ? { chamado_em: ts } : { chamado_em: ts, chegada_em: ts });
-      }
-      const antes = c.etapa.id;
-      S.semModalPagamento = true;
-      try {
-        await acaoFinalizar(c, { consultaId });
-      } finally {
-        S.semModalPagamento = false;
-      }
-      if (c.etapa.id !== antes) toast(c.nome.split(" ")[0] + " movido para " + c.etapa.nome, "success");
+      if (c) await finalizarCard(c, consultaId);
     } catch (e) {
       console.error("[kanban] finalizar pelo prontuário", e);
     }
+  }
+
+  async function finalizarCard(c, consultaId) {
+    if (!(c.f && c.f.chamado_em)) {
+      const ts = c.etapa.tipo === "consultorio" ? c.desde : agoraIso();
+      await atualizarFluxo(
+        c,
+        c.f && c.f.chegada_em ? { chamado_em: ts } : { chamado_em: ts, chegada_em: ts },
+      );
+    }
+    const antes = c.etapa.id;
+    S.semModalPagamento = true;
+    try {
+      await acaoFinalizar(c, { consultaId });
+    } finally {
+      S.semModalPagamento = false;
+    }
+    if (c.etapa.id !== antes)
+      toast(c.nome.split(" ")[0] + " movido para " + c.etapa.nome, "success");
   }
 
   // Triagem dentro do atendimento (prontuário › Atendimentos): a do dia,
@@ -2060,6 +2149,7 @@
     },
   };
   window.atdOnConsultaFinalizada = onConsultaFinalizada;
+  window.atdOnConsultaIniciada = onConsultaIniciada;
   window.atdTriagemBanner = triagemBanner;
   // Nomes usados pelo HTML da tela e pelo carregamento do app.
   window.renderKanban = recarregar;

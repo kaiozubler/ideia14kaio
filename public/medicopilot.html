@@ -365,15 +365,44 @@
                                                       .atend-item.aberto{--ac:#f59e0b;--acbg:#fffbeb;align-items:center;border-color:var(--ac);border-left:4px solid var(--ac);background:var(--acbg);box-shadow:0 4px 14px -8px var(--ac)}
                                                       .atend-item.aberto.st-agendado{--ac:#3b82f6;--acbg:#eff6ff}
                                                       .atend-item.aberto.st-triado{--ac:#8b5cf6;--acbg:#f5f3ff}
+                                                      .atend-item.aberto.st-andamento{--ac:#10b981;--acbg:#ecfdf5}
+                                                      .atend-item.aberto.st-pendente{--ac:#f59e0b;--acbg:#fffbeb}
                                                       .atend-item.aberto:hover{border-color:var(--ac);background:var(--acbg);filter:brightness(.98)}
                                                       .atend-item.aberto .atend-title{font-weight:600}
                                                       .atend-item .atend-sub i{font-size:11px}
                                                       .atend-entrada-btn{flex-shrink:0;white-space:nowrap}
+                                                      /* Seções da lista e trilha do atendimento (agendado → finalizado) */
+                                                      .atend-sec{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--n600);margin:16px 2px 7px}
+                                                      .atend-sec:first-child{margin-top:2px}
+                                                      .atend-sec i{font-size:14px}
+                                                      .atend-sec .n{font-weight:500;color:var(--n400)}
+                                                      .atend-sec.warn{color:#92400e}
+                                                      .atend-item.fase-proxima{background:transparent;border-style:dashed}
+                                                      .atend-item.fase-proxima .atend-title{font-weight:500;color:var(--n600)}
+                                                      .atend-item.fase-hoje,.atend-item.fase-pendente{align-items:center}
+                                                      .atend-cb-vazio{width:13px;flex-shrink:0}
+                                                      .atend-acts{display:flex;gap:6px;align-items:center;flex-shrink:0;align-self:center}
+                                                      .atend-acts .btn{white-space:nowrap}
+                                                      .atend-lock{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;color:var(--n500);background:var(--n75);border:0.5px solid var(--n200);border-radius:var(--r4);padding:2px 8px;white-space:nowrap}
+                                                      .atend-vazio{font-size:12px;color:var(--n400);padding:18px 4px;text-align:center}
+                                                      .atl{display:flex;align-items:center;flex-wrap:wrap;row-gap:4px;margin-top:8px}
+                                                      .atl-p{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;color:var(--n400);white-space:nowrap}
+                                                      .atl-d{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--n300);background:#fff;flex-shrink:0;box-sizing:border-box}
+                                                      .atl-p.ok{color:var(--n600)}
+                                                      .atl-p.ok .atl-d{background:var(--g500);border-color:var(--g500)}
+                                                      .atl-p.skip .atl-d{border-style:dashed}
+                                                      .atl-p.now{color:#1d4ed8;font-weight:600}
+                                                      .atl-p.now .atl-d{border-color:#3b82f6;box-shadow:0 0 0 3px #dbeafe}
+                                                      .atl-p.warn{color:#92400e;font-weight:600}
+                                                      .atl-p.warn .atl-d{border-color:#f59e0b;background:#fef3c7}
+                                                      .atl-l{width:14px;height:1.5px;background:var(--n200);margin:0 6px;flex-shrink:0}
+                                                      .atl-l.ok{background:var(--g500)}
+                                                      .pth-info-card .pic-sub{font-size:10.5px;color:var(--n400);margin-top:2px;white-space:nowrap}
                                                       .map-card{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:var(--r8);border:1px solid #bfdbfe;border-left:4px solid #3b82f6;background:#eff6ff}
                                                       .map-ic{font-size:22px;color:#2563eb;flex-shrink:0}
                                                       .map-aviso{display:flex;gap:6px;align-items:center;font-size:12px;color:#92400e;background:#fffbeb;border:0.5px solid #fde68a;border-radius:var(--r4);padding:7px 10px;margin:10px 0 0}
                                                       .map-seguir{padding:9px 16px;font-weight:700;box-shadow:0 0 0 3px rgba(16,185,129,.25),0 8px 20px -8px rgba(16,185,129,.6)}
-                                                      @media (max-width:520px){.atend-item.aberto{flex-wrap:wrap}.atend-entrada-btn{width:100%;justify-content:center}}
+                                                      @media (max-width:520px){.atend-item.aberto{flex-wrap:wrap}.atend-acts{width:100%}.atend-acts .btn{flex:1;justify-content:center}}
                                                       /* GLOBAL ATEND CHIP (topbar, visible from any screen) */
                                                       .global-atend-chip{display:none;align-items:center;gap:5px;height:28px;padding:0 10px;margin-right:2px;border-radius:999px;border:0.5px solid #fcd09a;background:#fff7ed;color:#92400e;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;max-width:220px;transition:filter .14s}
                                                       .global-atend-chip.show{display:inline-flex}
@@ -2918,6 +2947,7 @@
                 <div>
                   <div class="pic-lbl">Última consulta</div>
                   <div class="pic-val" id="pth-last-visit">—</div>
+                  <div class="pic-sub" id="pth-next-visit" style="display:none"></div>
                 </div>
               </div>
               <div class="pth-info-card" title="Profissional responsável">
@@ -8615,7 +8645,7 @@ const tri=document.getElementById('cli-triagem');if(tri)tri.checked=CLINICA.tria
                                                               const d=a.started_at?new Date(a.started_at):new Date();
                                                               const dateStr=d.toLocaleDateString('pt-BR');
                                                               const timeStr=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
-                                                              return {id:a.id,id_medico:a.id_medico||null,title:a.title||('Consulta — '+dateStr),date:dateStr,hora:timeStr,startedAt:a.started_at||d.toISOString(),acao:a.acao||'Consulta',resumo:a.resumo||'Atendimento registrado.',notas:a.notas||'Sem anotações.',notaPersonal:a.nota_personal||'',anamneseIa:a.anamnese_ia||'',situacao:a.situacao||null,agendamentoId:a.agendamento_id||null,agendadoPara:a.agendado_para||null,chegadaEm:a.chegada_em||null,triagemId:a.triagem_id||null};
+                                                              return {id:a.id,id_medico:a.id_medico||null,title:a.title||('Consulta — '+dateStr),date:dateStr,hora:timeStr,startedAt:a.started_at||d.toISOString(),acao:a.acao||'Consulta',resumo:a.resumo||'Atendimento registrado.',notas:a.notas||'Sem anotações.',notaPersonal:a.nota_personal||'',anamneseIa:a.anamnese_ia||'',situacao:a.situacao||null,endedAt:a.ended_at||null,agendamentoId:a.agendamento_id||null,agendadoPara:a.agendado_para||null,chegadaEm:a.chegada_em||null,triagemId:a.triagem_id||null};
                                                             }
                                                             function mapExameRow(e){return {id:e.id,nome:e.nome,tipo:e.tipo||'Outro',data:e.data||'',obs:e.obs||'',resultado:e.resultado||'',arquivoPath:e.arquivo_path||null,file:e.file_name||'—',validade:e.validade||'',validadeDias:e.validade_dias||null,tussId:e.tuss_procedimento_id||null,statusTuss:e.status_tuss||'nao_aplicavel',resultadoOriginal:e.resultado_original||'',resultadoEstruturado:e.resultado_estruturado||null,protocoloTarefaId:e.protocolo_tarefa_id||null,statusProtocolo:e.status_protocolo||'sem_protocolo'};}
                                                             function mapTimelineRow(ev){return {id:ev.id,date:ev.event_date,type:ev.type,icon:ev.icon,title:ev.title,sub:ev.sub||'',refType:ev.ref_type||null,refId:ev.ref_id||null};}
@@ -8674,7 +8704,7 @@ const tri=document.getElementById('cli-triagem');if(tri)tri.checked=CLINICA.tria
                                                         const prof=document.getElementById('pth-prof');
                                                         if(prof)prof.textContent=(currentPatient.medico&&medicoNames[currentPatient.medico])||(!ehMembroEquipe()&&currentUser?.email?.split('@')[0])||'—';
                                                         const lv=document.getElementById('pth-last-visit');
-                                                        if(lv){try{if(atendimentos&&atendimentos.length){const a=atendimentos[0];lv.textContent=(a.date||a.data||a.consulta||'—');}else lv.textContent='Sem registros';}catch(e){lv.textContent='—';}}
+                                                        if(lv){try{atualizarCabecalhoConsultas();}catch(e){lv.textContent='—';}}
                                                         document.getElementById('print-name').textContent=currentPatient.name;
                                                         document.getElementById('print-sub1').textContent='CPF: '+(currentPatient.cpf||'—')+' · Nasc.: '+currentPatient.dob+' · Tel.: '+currentPatient.tel;
                                                         document.getElementById('print-sub2').textContent='Endereço: '+currentPatient.end;
@@ -9845,50 +9875,202 @@ if(ehMembroEquipe()&&name!=='cadastro'){name='cadastro';el=null;}
                                                             }
 
                                                             /* ========== ATENDIMENTOS ========== */
+                                                            // Linha do atendimento: agendado → chegou → triagem → em atendimento →
+                                                            // finalizado, tudo no mesmo registro (consulta). A lista se divide pelo
+                                                            // que pede ação, não só pela data:
+                                                            //   hoje       agendado/triado do dia (Iniciar) ou iniciado hoje (Continuar)
+                                                            //   pendente   iniciado em outro dia e não finalizado, ou agendado que
+                                                            //              passou sem ser iniciado
+                                                            //   proxima    agendado para depois de hoje: só abre no dia
+                                                            //   historico  finalizados
+                                                            const _atDia=iso=>{const d=new Date(iso);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();};
+                                                            const _atHm=iso=>iso?new Date(iso).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
+                                                            const _atDm=iso=>iso?new Date(iso).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}):'';
+                                                            const _atDt=iso=>iso?new Date(iso).toLocaleDateString('pt-BR'):'';
+                                                            const _atEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+                                                            function atendIniciado(a){return a.acao==='Rascunho'&&!a.situacao;}
+                                                            function atendDaAgenda(a){return !!(a.agendamentoId||a.agendadoPara);}
+                                                            function atendFase(a){
+                                                              if(a.acao!=='Rascunho')return'historico';
+                                                              const hoje=_atDia(new Date());
+                                                              if(atendIniciado(a))return _atDia(a.startedAt)>=hoje?'hoje':'pendente';
+                                                              const dia=_atDia(a.agendadoPara||a.startedAt);
+                                                              return dia>hoje?'proxima':dia===hoje?'hoje':'pendente';
+                                                            }
+                                                            function atendTitulo(a){
+                                                              const ref=a.agendadoPara||a.startedAt;
+                                                              return /^Consulta — \d{2}\/\d{2}\/\d{4}$/.test(a.title||'')&&ref?'Consulta — '+_atDt(ref):(a.title||'Consulta');
+                                                            }
+                                                            function atendDiasAte(iso){
+                                                              const n=Math.round((new Date(new Date(iso).toDateString())-new Date(new Date().toDateString()))/864e5);
+                                                              return n===1?'amanhã':'em '+n+' dias';
+                                                            }
+                                                            function atendDescricao(a){
+                                                              const fase=atendFase(a),ag=a.agendadoPara||a.startedAt,origem=a.agendamentoId?'Agendado':'Encaixe';
+                                                              if(fase==='historico'){
+                                                                if(!a.endedAt)return a.date+' '+(a.hora||'');
+                                                                const min=Math.round((new Date(a.endedAt)-new Date(a.startedAt))/60000);
+                                                                return 'Finalizado em '+_atDt(a.endedAt)+' às '+_atHm(a.endedAt)+(min>0&&min<600?' · '+min+' min':'');
+                                                              }
+                                                              if(fase==='proxima')return origem+' para '+_atDt(ag)+' às '+_atHm(ag)+' · '+atendDiasAte(ag);
+                                                              if(atendIniciado(a)){
+                                                                if(fase==='hoje')return 'Iniciado às '+_atHm(a.startedAt)+(a.agendadoPara?' · marcado para '+_atHm(a.agendadoPara):'');
+                                                                return 'Iniciado em '+_atDm(a.startedAt)+' às '+_atHm(a.startedAt)+' e não finalizado';
+                                                              }
+                                                              const extras=(a.chegadaEm?' · chegou às '+_atHm(a.chegadaEm):'')+(a.situacao==='triado'?' · triagem feita':'');
+                                                              if(fase==='hoje')return origem+' para hoje às '+_atHm(ag)+extras;
+                                                              return origem+' para '+_atDm(ag)+' às '+_atHm(ag)+' e não iniciado'+extras;
+                                                            }
+                                                            // Etapas que se aplicam ao atendimento, com o horário de cada uma.
+                                                            function atendTrilha(a){
+                                                              const fase=atendFase(a),fin=a.acao!=='Rascunho',ini=fin||atendIniciado(a);
+                                                              if(fase==='historico'&&!atendDaAgenda(a))return'';
+                                                              const passos=[];
+                                                              if(atendDaAgenda(a)){
+                                                                passos.push({n:a.agendamentoId?'Agendado':'Encaixe',ok:true,t:a.agendadoPara?_atDm(a.agendadoPara)+' '+_atHm(a.agendadoPara):''});
+                                                                passos.push({n:'Chegou',ok:!!a.chegadaEm,pulou:!a.chegadaEm&&ini,t:_atHm(a.chegadaEm)});
+                                                                if(a.triagemId)passos.push({n:'Triagem',ok:true});
+                                                              }
+                                                              passos.push({n:'Em atendimento',ok:ini,t:ini?_atHm(a.startedAt):''});
+                                                              passos.push({n:'Finalizado',ok:fin,t:_atHm(a.endedAt)});
+                                                              const atual=passos.findIndex(p=>!p.ok&&!p.pulou);
+                                                              if(atual>=0&&fase==='hoje')passos[atual].cls='now';
+                                                              if(atual>=0&&fase==='pendente')passos[atual].cls='warn';
+                                                              return '<div class="atl">'+passos.map((p,i)=>
+                                                                (i?'<span class="atl-l'+(p.ok?' ok':'')+'"></span>':'')+
+                                                                '<span class="atl-p'+(p.ok?' ok':'')+(p.pulou?' skip':'')+(p.cls?' '+p.cls:'')+'" title="'+_atEsc(p.n+(p.t?' · '+p.t:'')+(p.pulou?' · não registrado':''))+'"><span class="atl-d"></span>'+p.n+'</span>'
+                                                              ).join('')+'</div>';
+                                                            }
+                                                            function atendAcoes(a){
+                                                              const fase=atendFase(a),id=_atEsc(a.id),ini=atendIniciado(a);
+                                                              const b=(cls,fn,ic,txt)=>`<button type="button" class="btn sm ${cls}" onclick="event.stopPropagation();${fn}('${id}')"><i class="ti ${ic}"></i> ${txt}</button>`;
+                                                              if(fase==='historico')return'<i class="ti ti-chevron-right atend-chev"></i>';
+                                                              if(fase==='proxima')return'<span class="atend-lock" title="O atendimento abre no dia da consulta"><i class="ti ti-lock"></i> Abre no dia</span>';
+                                                              if(fase==='hoje')return ini?b('','abrirAtendimentoExistente','ti-arrow-right','Continuar'):b('primary atend-entrada-btn','abrirAtendimentoExistente','ti-player-play','Iniciar atendimento');
+                                                              if(ini)return b('','abrirAtendimentoExistente','ti-arrow-back-up','Retomar e finalizar');
+                                                              return (a.agendamentoId?b('','marcarFaltaAtendimento','ti-user-x','Marcar falta'):b('','descartarAtendimentoNaoIniciado','ti-trash','Descartar'))+b('','atenderMesmoAssim','ti-player-play','Atender mesmo assim');
+                                                            }
                                                             function renderAtendimentos(){
                                                               checkedAtends=new Set();
                                                               const cbAll=document.getElementById('cb-all');if(cbAll)cbAll.checked=false;
                                                               updateDossieBtn();
-                                                              // Atendimentos em aberto (agendado, triado ou rascunho) ficam no topo,
-                                                              // coloridos e com "Dar entrada"; os concluídos seguem abaixo.
-                                                              const abertos=atendimentos.filter(a=>a.acao==='Rascunho');
-                                                              const fechados=atendimentos.filter(a=>a.acao!=='Rascunho');
-                                                              const hm=iso=>iso?new Date(iso).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',',''):'';
-                                                              document.getElementById('atend-list').innerHTML=[...abertos,...fechados].map(a=>{
+                                                              atualizarCabecalhoConsultas();
+                                                              const g={hoje:[],pendente:[],proxima:[],historico:[]};
+                                                              atendimentos.forEach(a=>g[atendFase(a)].push(a));
+                                                              const t=a=>new Date(a.agendadoPara||a.startedAt).getTime();
+                                                              g.hoje.sort((x,y)=>(atendIniciado(y)-atendIniciado(x))||t(x)-t(y));
+                                                              g.pendente.sort((x,y)=>t(y)-t(x));
+                                                              g.proxima.sort((x,y)=>t(x)-t(y));
+                                                              g.historico.sort((x,y)=>new Date(y.startedAt)-new Date(x.startedAt));
+                                                              const secoes=[
+                                                                ['hoje','ti-sun','Hoje',''],
+                                                                ['pendente','ti-alert-triangle','Pendentes',' warn'],
+                                                                ['proxima','ti-calendar-event','Próximas',''],
+                                                                ['historico','ti-history','Histórico','']
+                                                              ];
+                                                              const soHistorico=!g.hoje.length&&!g.pendente.length&&!g.proxima.length;
+                                                              const item=(a,fase)=>{
                                                                 const st=atendStatus(a);
-                                                                const aberto=a.acao==='Rascunho';
-                                                                const quando=a.situacao&&a.agendadoPara
-                                                                  ?`<span><i class="ti ti-calendar"></i> ${a.agendamentoId?'Agendado para':'Encaixe'} ${hm(a.agendadoPara)}</span>`+(a.chegadaEm?`<span><i class="ti ti-door-enter"></i> Chegou ${new Date(a.chegadaEm).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</span>`:'')
-                                                                  :`<span>${a.date} ${a.hora||''}</span>`;
+                                                                const comConteudo=fase==='historico'||atendIniciado(a);
+                                                                const clique=fase==='historico'?'openAtend':fase==='proxima'?'atendAvisoFuturo':(fase==='pendente'&&!atendIniciado(a))?'atenderMesmoAssim':'abrirAtendimentoExistente';
+                                                                const destaque=fase==='hoje'||fase==='pendente';
                                                                 return `
-                                                                <div class="atend-item${aberto?' aberto st-'+st.k:''}" onclick="${aberto?`abrirAtendimentoExistente('${a.id}')`:`openAtend('${a.id}')`}">
-                                                                  <input type="checkbox" class="atend-cb" onclick="event.stopPropagation();toggleAtend(event,'${a.id}')" id="acb-${a.id}">
+                                                                <div class="atend-item fase-${fase}${destaque?' aberto st-'+st.k:''}" onclick="${clique}('${_atEsc(a.id)}')">
+                                                                  ${comConteudo?`<input type="checkbox" class="atend-cb" onclick="event.stopPropagation();toggleAtend(event,'${_atEsc(a.id)}')" id="acb-${_atEsc(a.id)}">`:'<span class="atend-cb-vazio"></span>'}
                                                                   <div class="atend-body">
-                                                                    <div class="atend-title">${a.title}</div>
-                                                                    <div class="atend-sub">${quando}<span class="atend-tag ${st.cor}">${st.label}</span></div>
+                                                                    <div class="atend-title">${_atEsc(atendTitulo(a))}</div>
+                                                                    <div class="atend-sub"><span>${_atEsc(atendDescricao(a))}</span>${st.label?`<span class="atend-tag ${st.cor}">${st.label}</span>`:''}</div>
+                                                                    ${atendTrilha(a)}
                                                                   </div>
-                                                                  ${aberto?`<button type="button" class="btn sm primary atend-entrada-btn" onclick="event.stopPropagation();abrirAtendimentoExistente('${a.id}')"><i class="ti ti-player-play"></i> Dar entrada</button>`:'<i class="ti ti-chevron-right atend-chev"></i>'}
-                                                                </div>`;}).join('');
+                                                                  <div class="atend-acts">${atendAcoes(a)}</div>
+                                                                </div>`;
+                                                              };
+                                                              const html=secoes.filter(([k])=>g[k].length).map(([k,ic,nome,cls])=>{
+                                                                const cab=soHistorico?'':`<div class="atend-sec${cls}"><i class="ti ${ic}"></i> ${nome} <span class="n">· ${g[k].length}</span></div>`;
+                                                                return cab+g[k].map(a=>item(a,k)).join('');
+                                                              }).join('');
+                                                              document.getElementById('atend-list').innerHTML=html||'<div class="atend-vazio">Nenhum atendimento registrado para este paciente.</div>';
                                                             }
                                                             function atendStatus(a){
-                                                              if(a.acao!=='Rascunho')return a.acao==='Consulta'?{k:'concluido',label:'Concluído',cor:'green'}:{k:'outro',label:a.acao,cor:'green'};
+                                                              if(a.acao!=='Rascunho')return a.acao==='Consulta'?{k:'concluido',label:'Finalizado',cor:'green'}:{k:'outro',label:a.acao,cor:'green'};
+                                                              const fase=atendFase(a);
+                                                              if(atendIniciado(a))return fase==='pendente'?{k:'pendente',label:'Não finalizado',cor:'orange'}:{k:'andamento',label:'Em atendimento',cor:'green'};
+                                                              if(fase==='pendente')return{k:'pendente',label:'Não atendido',cor:'orange'};
+                                                              if(fase==='proxima')return{k:'proxima',label:'',cor:''};
                                                               if(a.situacao==='triado')return{k:'triado',label:'Triado',cor:'violet'};
-                                                              if(a.situacao==='agendado')return{k:'agendado',label:'Agendado',cor:'blue'};
-                                                              return{k:'rascunho',label:'Rascunho',cor:'orange'};
+                                                              if(a.chegadaEm)return{k:'agendado',label:'Chegou',cor:'blue'};
+                                                              return{k:'agendado',label:'Agendado',cor:'blue'};
                                                             }
-                                                            // Atendimento pré-criado pela agenda/encaixe que o médico ainda não
-                                                            // abriu e que já cabe atender: com triagem, ou agendado até hoje.
+                                                            // Cabeçalho do paciente: última consulta finalizada e a próxima marcada.
+                                                            function atualizarCabecalhoConsultas(){
+                                                              const lv=document.getElementById('pth-last-visit');
+                                                              const nv=document.getElementById('pth-next-visit');
+                                                              const lista=Array.isArray(atendimentos)?atendimentos:[];
+                                                              const ultima=lista.filter(a=>a.acao!=='Rascunho').sort((x,y)=>new Date(y.startedAt)-new Date(x.startedAt))[0];
+                                                              const proxima=lista.filter(a=>a.acao==='Rascunho'&&a.situacao&&a.agendadoPara&&new Date(a.agendadoPara)>=new Date(new Date().toDateString())).sort((x,y)=>new Date(x.agendadoPara)-new Date(y.agendadoPara))[0];
+                                                              if(lv)lv.textContent=ultima?_atDt(ultima.startedAt):(lista.length?'Nenhuma finalizada':'Sem registros');
+                                                              if(nv){nv.textContent=proxima?'Próxima: '+_atDt(proxima.agendadoPara)+' '+_atHm(proxima.agendadoPara):'';nv.style.display=proxima?'':'none';}
+                                                            }
+                                                            // Agendado para outro dia: o atendimento só abre no dia. Se o paciente
+                                                            // veio antes, a consulta é trazida para agora na agenda e então abre —
+                                                            // assim agenda, quadro e atendimento seguem a mesma linha.
+                                                            async function atendAvisoFuturo(id){
+                                                              const a=atendimentos.find(x=>String(x.id)===String(id));
+                                                              if(!a)return;
+                                                              const quando=_atDt(a.agendadoPara||a.startedAt)+' às '+_atHm(a.agendadoPara||a.startedAt);
+                                                              if(!a.agendamentoId){showToast('Este atendimento abre no dia marcado ('+quando+')');return;}
+                                                              if(!confirm('Consulta marcada para '+quando+'.\n\nO atendimento só abre no dia da consulta. Se o paciente veio antes, dá para trazer a consulta para agora na agenda.\n\nReagendar para agora e iniciar o atendimento?'))return;
+                                                              const agora=new Date();agora.setSeconds(0,0);
+                                                              const {error}=await sb.from('agendamentos').update({data_hora:agora.toISOString()}).eq('id',a.agendamentoId);
+                                                              if(error){showToast('Não foi possível reagendar: '+error.message,'error');return;}
+                                                              if(typeof loadAgendamentos==='function')loadAgendamentos();
+                                                              await recarregarAtendimentosDoPaciente(currentPatient&&currentPatient.id);
+                                                              const novo=atendimentos.find(x=>String(x.id)===String(id));
+                                                              if(novo&&atendFase(novo)==='hoje')abrirAtendimentoExistente(id);
+                                                            }
+                                                            async function atenderMesmoAssim(id){
+                                                              const a=atendimentos.find(x=>String(x.id)===String(id));
+                                                              if(!a)return;
+                                                              if(!confirm('Este atendimento estava marcado para '+_atDt(a.agendadoPara||a.startedAt)+' e não foi iniciado.\n\nRegistrar o atendimento agora mesmo assim?'))return;
+                                                              abrirAtendimentoExistente(id,{forcar:true});
+                                                            }
+                                                            async function marcarFaltaAtendimento(id){
+                                                              const a=atendimentos.find(x=>String(x.id)===String(id));
+                                                              if(!a||!a.agendamentoId)return;
+                                                              if(!confirm('Registrar falta na consulta de '+_atDt(a.agendadoPara)+'?'))return;
+                                                              const {error}=await sb.from('agendamentos').update({status:'faltou'}).eq('id',a.agendamentoId);
+                                                              if(error){showToast('Não foi possível registrar a falta: '+error.message,'error');return;}
+                                                              // O card do quadro daquele dia também sai; o banco remove o atendimento
+                                                              // que nunca foi tocado (com triagem, ele fica como "Não atendido").
+                                                              try{await sb.from('atendimento_fluxo').update({faltou_em:new Date().toISOString()}).eq('agendamento_id',a.agendamentoId).is('finalizado_em',null).is('faltou_em',null);}catch(e){}
+                                                              if(typeof loadAgendamentos==='function')loadAgendamentos();
+                                                              await recarregarAtendimentosDoPaciente(currentPatient&&currentPatient.id);
+                                                              showToast('Falta registrada','success');
+                                                            }
+                                                            async function descartarAtendimentoNaoIniciado(id){
+                                                              const a=atendimentos.find(x=>String(x.id)===String(id));
+                                                              if(!a||atendIniciado(a)||a.acao!=='Rascunho')return;
+                                                              if(!confirm('Descartar este encaixe de '+_atDt(a.agendadoPara||a.startedAt)+' que não foi atendido?'))return;
+                                                              const {error}=await sb.from('consulta').delete().eq('id',a.id);
+                                                              if(error){showToast('Não foi possível descartar: '+error.message,'error');return;}
+                                                              atendimentos=atendimentos.filter(x=>String(x.id)!==String(id));
+                                                              renderAtendimentos();
+                                                            }
+                                                            // Atendimento do dia que o médico ainda não abriu (agendado/triado) ou
+                                                            // que já está em andamento: o "Novo atendimento" oferece seguir com ele.
                                                             function atendimentoPendenteDoPaciente(){
-                                                              const fimHoje=new Date();fimHoje.setHours(23,59,59,999);
-                                                              const pend=atendimentos.filter(a=>a.acao==='Rascunho'&&(a.situacao==='triado'||(a.situacao==='agendado'&&(!a.agendadoPara||new Date(a.agendadoPara)<=fimHoje))));
-                                                              pend.sort((x,y)=>(x.situacao==='triado'?0:1)-(y.situacao==='triado'?0:1)||Math.abs(new Date(x.agendadoPara||x.startedAt)-Date.now())-Math.abs(new Date(y.agendadoPara||y.startedAt)-Date.now()));
+                                                              const pend=atendimentos.filter(a=>atendFase(a)==='hoje');
+                                                              const ordem=a=>atendIniciado(a)?0:a.situacao==='triado'?1:2;
+                                                              pend.sort((x,y)=>ordem(x)-ordem(y)||Math.abs(new Date(x.agendadoPara||x.startedAt)-Date.now())-Math.abs(new Date(y.agendadoPara||y.startedAt)-Date.now()));
                                                               return pend[0]||null;
                                                             }
                                                             // Abre um atendimento em aberto da lista: o pré-criado (agendado/triado)
                                                             // ganha entrada agora; o rascunho comum é retomado de onde parou.
-                                                            async function abrirAtendimentoExistente(id){
+                                                            async function abrirAtendimentoExistente(id,opts){
                                                               const a=atendimentos.find(x=>String(x.id)===String(id));
                                                               if(!a){console.warn('Atendimento não encontrado',id);return;}
+                                                              if(atendFase(a)==='proxima'){atendAvisoFuturo(id);return;}
+                                                              if(atendFase(a)==='pendente'&&!atendIniciado(a)&&!(opts&&opts.forcar)){atenderMesmoAssim(id);return;}
                                                               if(atendEmAndamento&&atendEmAndamento.dirty&&String(window._idConsultaAtual)===String(a.id)){showNovoAtend(true);return;}
                                                               if(atendEmAndamento&&atendEmAndamento.dirty&&window._idConsultaAtual&&currentPatient&&String(atendEmAndamento.patientId)===String(currentPatient.id)){
                                                                 // Grava o que estava aberto antes de trocar (ele segue em aberto).
@@ -9927,7 +10109,7 @@ if(ehMembroEquipe()&&name!=='cadastro'){name='cadastro';el=null;}
                                                               showNovoAtend(true);
                                                             }
                                                             function toggleAtend(e,id){if(e.target.checked)checkedAtends.add(id);else checkedAtends.delete(id);updateDossieBtn();}
-                                                            function toggleAll(cb){atendimentos.forEach(a=>{const el=document.getElementById('acb-'+a.id);if(el)el.checked=cb.checked;if(cb.checked)checkedAtends.add(a.id);else checkedAtends.delete(a.id);});updateDossieBtn();}
+                                                            function toggleAll(cb){atendimentos.forEach(a=>{const el=document.getElementById('acb-'+a.id);if(!el)return;el.checked=cb.checked;if(cb.checked)checkedAtends.add(a.id);else checkedAtends.delete(a.id);});updateDossieBtn();}
                                                             function updateDossieBtn(){const b=document.getElementById('dossie-btn');if(b)b.classList.toggle('show',checkedAtends.size>0);}
                                                             function showAtendList(){
                                                               if(atendEmAndamento&&atendEmAndamento.dirty){saveAtendState();saveAtendDraft();}
@@ -10100,7 +10282,7 @@ if(ehMembroEquipe()&&name!=='cadastro'){name='cadastro';el=null;}
                                                                 const det=document.getElementById('map-detalhe');
                                                                 if(det){
                                                                   const quando=a.agendadoPara?new Date(a.agendadoPara).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):a.date+' '+(a.hora||'');
-                                                                  det.textContent=(a.agendamentoId?'Agendado para ':'Encaixe de ')+quando+(a.situacao==='triado'?' · triagem registrada':'')+(a.chegadaEm?' · chegou às '+new Date(a.chegadaEm).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'');
+                                                                  det.textContent=atendDescricao(a);
                                                                 }
                                                                 openModal('atend-pendente');
                                                               }
@@ -10194,6 +10376,10 @@ if(ehMembroEquipe()&&name!=='cadastro'){name='cadastro';el=null;}
                                                               try{
                                                                 await saveAtendInternal({finalize:false});
                                                                 updateSaveStatus('saved');
+                                                                // Início do atendimento agendado: a agenda e o quadro de
+                                                                // atendimentos passam a mostrar o paciente no consultório.
+                                                                const pre=atendEmAndamento.preCriado;
+                                                                if(pre&&typeof window.atdOnConsultaIniciada==='function')window.atdOnConsultaIniciada(currentPatient.id,pre.id,pre.agendamentoId||null);
                                                               }catch(e){
                                                                 console.warn('Falha ao criar rascunho inicial do atendimento',e);
                                                                 updateSaveStatus('error');
@@ -10454,10 +10640,22 @@ if(ehMembroEquipe()&&name!=='cadastro'){name='cadastro';el=null;}
                                                               const timeStr=now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
                                                               const pront=atendEmAndamento.pront||document.getElementById('pront-area')?.value||'';
                                                               const notaPessoal=document.getElementById('nota-personal-ta')?.value||'';
-                                                              const payload={paciente_id:currentPatient.id,id_medico:currentUser.id,started_at:atendEmAndamento.startedAt||now.toISOString(),title:'Consulta — '+dateStr,acao:finalize?'Consulta':'Rascunho',resumo:pront?pront.substring(0,200)+(pront.length>200?'...':''):'Atendimento registrado.',notas:pront||'Sem anotações.',nota_personal:notaPessoal,anamnese_ia:window.__lastAnamnese||null,situacao:null};
+                                                              // Atendimento que veio da agenda/encaixe mantém a data marcada no título
+                                                              // (a linha do atendimento vai do agendamento à finalização).
+                                                              const regAtual=window._idConsultaAtual?atendimentos.find(x=>String(x.id)===String(window._idConsultaAtual)):null;
+                                                              const pre=atendEmAndamento.preCriado||null;
+                                                              const veioDaAgenda=!!(pre||(regAtual&&(regAtual.agendamentoId||regAtual.agendadoPara)));
+                                                              const dataTitulo=(pre&&pre.agendadoPara)||(regAtual&&regAtual.agendadoPara)||atendEmAndamento.startedAt||now.toISOString();
+                                                              const payload={paciente_id:currentPatient.id,id_medico:currentUser.id,started_at:atendEmAndamento.startedAt||now.toISOString(),title:'Consulta — '+new Date(dataTitulo).toLocaleDateString('pt-BR'),acao:finalize?'Consulta':'Rascunho',resumo:pront?pront.substring(0,200)+(pront.length>200?'...':''):'Atendimento registrado.',notas:pront||'Sem anotações.',nota_personal:notaPessoal,anamnese_ia:window.__lastAnamnese||null,situacao:null};
                                                               if(finalize)payload.ended_at=now.toISOString();
                                                               let data=null,error=null;
                                                               if(window._idConsultaAtual){({data,error}=await sb.from('consulta').update(payload).eq('id',window._idConsultaAtual).select('*').single());}
+                                                              // O registro da agenda nunca é trocado por outro: inserir aqui deixaria o
+                                                              // agendado intacto (podendo ser iniciado de novo) e um rascunho solto.
+                                                              if((error||!data)&&window._idConsultaAtual&&veioDaAgenda){
+                                                                if(finalize)showToast('Não foi possível gravar no atendimento agendado: '+((error&&error.message)||'registro não encontrado'),'error');
+                                                                throw (error||new Error('consulta agendada não encontrada'));
+                                                              }
                                                               if(error||!data){({data,error}=await sb.from('consulta').insert(payload).select('*').single());}
                                                               if(error){if(finalize)showToast('Erro ao salvar atendimento: '+error.message,'error');throw (error||new Error('save failed'));}
                                                               window._idConsultaAtual=data.id;
@@ -10472,7 +10670,7 @@ if(ehMembroEquipe()&&name!=='cadastro'){name='cadastro';el=null;}
                                                               }
                                                               atendimentos=atendimentos.filter(a=>a.id!==data.id);
                                                               atendimentos.unshift(mapConsultaRow(data));
-                                                              if(typeof window.atdOnConsultaFinalizada==='function')window.atdOnConsultaFinalizada(currentPatient.id,data.id);
+                                                              if(typeof window.atdOnConsultaFinalizada==='function')window.atdOnConsultaFinalizada(currentPatient.id,data.id,data.agendamento_id||null);
                                                               await addTimelineEvent({date:dateStr,type:'atend',icon:'ti-stethoscope',title:'Atendimento registrado — '+timeStr,sub:medicoNames[currentPatient.medico]||'Médico responsável'});
                                                               atendEmAndamento={pront:'',notaPessoal:'',dirty:false,bblHistory:[]};
                                                               window._idConsultaAtual=null;
@@ -21590,7 +21788,7 @@ let rxSelected = [];
                                                               document.getElementById('pth-av').textContent='+';document.getElementById('pth-name').textContent='Novo paciente';
                                                               const _set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
                                                               _set('pth-dob-age','—');_set('pth-sexo','—');_set('pth-conv','Particular');_set('pth-tel','—');
-                                                              _set('pth-idade','');_set('pth-last-visit','—');_set('pth-prof','—');
+                                                              _set('pth-idade','');_set('pth-last-visit','—');_set('pth-next-visit','');_set('pth-prof','—');
                                                               const sus=document.getElementById('pth-sus');if(sus)sus.style.display='none';
                                                               const mb=document.getElementById('pth-medico');if(mb)mb.style.display='none';
                                                               document.getElementById('print-name').textContent='';document.getElementById('print-sub1').textContent='';
