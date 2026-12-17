@@ -2981,6 +2981,7 @@ export type Database = {
       }
       lancamentos_financeiros: {
         Row: {
+          agendamento_id: string | null
           cliente_id: string | null
           comissao_pct: number
           comissao_val: number
@@ -3025,6 +3026,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          agendamento_id?: string | null
           cliente_id?: string | null
           comissao_pct?: number
           comissao_val?: number
@@ -3068,6 +3070,7 @@ export type Database = {
           vencimento?: string | null
         }
         Update: {
+          agendamento_id?: string | null
           cliente_id?: string | null
           comissao_pct?: number
           comissao_val?: number
@@ -3111,6 +3114,13 @@ export type Database = {
           vencimento?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "lancamentos_financeiros_agendamento_id_fkey"
+            columns: ["agendamento_id"]
+            isOneToOne: false
+            referencedRelation: "agendamentos"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "lancamentos_financeiros_cliente_id_fkey"
             columns: ["cliente_id"]
@@ -3344,13 +3354,17 @@ export type Database = {
           api_id: number | null
           apresentacao: string | null
           apresentacao_simplificada: string | null
+          categoria: string | null
           categoria_regulatoria: string | null
           classe_terapeutica: string | null
           cnpj_fabricante: string | null
           codigo_ggrem: string | null
           comercializado_2025: boolean | null
           created_at: string
+          espectro: string | null
           fabricante: string | null
+          forma_farmaceutica: string | null
+          grupo_forma: string | null
           id: string
           is_generico: boolean
           nome_comercial: string | null
@@ -3358,19 +3372,25 @@ export type Database = {
           regime_preco: string | null
           registro_anvisa: string | null
           tarja: string | null
+          tipo_receita: string | null
+          via_administracao: string | null
         }
         ComputedFields: never
         Insert: {
           api_id?: number | null
           apresentacao?: string | null
           apresentacao_simplificada?: string | null
+          categoria?: string | null
           categoria_regulatoria?: string | null
           classe_terapeutica?: string | null
           cnpj_fabricante?: string | null
           codigo_ggrem?: string | null
           comercializado_2025?: boolean | null
           created_at?: string
+          espectro?: string | null
           fabricante?: string | null
+          forma_farmaceutica?: string | null
+          grupo_forma?: string | null
           id: string
           is_generico?: boolean
           nome_comercial?: string | null
@@ -3378,18 +3398,24 @@ export type Database = {
           regime_preco?: string | null
           registro_anvisa?: string | null
           tarja?: string | null
+          tipo_receita?: string | null
+          via_administracao?: string | null
         }
         Update: {
           api_id?: number | null
           apresentacao?: string | null
           apresentacao_simplificada?: string | null
+          categoria?: string | null
           categoria_regulatoria?: string | null
           classe_terapeutica?: string | null
           cnpj_fabricante?: string | null
           codigo_ggrem?: string | null
           comercializado_2025?: boolean | null
           created_at?: string
+          espectro?: string | null
           fabricante?: string | null
+          forma_farmaceutica?: string | null
+          grupo_forma?: string | null
           id?: string
           is_generico?: boolean
           nome_comercial?: string | null
@@ -3397,6 +3423,8 @@ export type Database = {
           regime_preco?: string | null
           registro_anvisa?: string | null
           tarja?: string | null
+          tipo_receita?: string | null
+          via_administracao?: string | null
         }
         Relationships: []
       }
@@ -4702,12 +4730,58 @@ export type Database = {
         }
         Relationships: []
       }
+      recebimento_asaas_clientes: {
+        Row: {
+          ambiente: string
+          asaas_customer_id: string
+          clinica_id: string
+          conta_cpf_cnpj: string
+          created_at: string
+          paciente_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ambiente: string
+          asaas_customer_id: string
+          clinica_id: string
+          conta_cpf_cnpj?: string
+          created_at?: string
+          paciente_id: string
+        }
+        Update: {
+          ambiente?: string
+          asaas_customer_id?: string
+          clinica_id?: string
+          conta_cpf_cnpj?: string
+          created_at?: string
+          paciente_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recebimento_asaas_clientes_paciente_id_fkey"
+            columns: ["paciente_id"]
+            isOneToOne: false
+            referencedRelation: "pacientes"
+            referencedColumns: ["paciente_id"]
+          },
+          {
+            foreignKeyName: "recebimento_asaas_clientes_paciente_id_fkey"
+            columns: ["paciente_id"]
+            isOneToOne: false
+            referencedRelation: "pacientes_cadastro"
+            referencedColumns: ["paciente_id"]
+          },
+        ]
+      }
       recebimento_asaas_contas: {
         Row: {
           ambiente: string
           api_key_cifrada: string | null
           api_key_final: string | null
           asaas_webhook_id: string | null
+          auto_agendamento: boolean
+          auto_chegada: boolean
+          auto_finalizacao: boolean
           clinica_id: string
           conectado_em: string | null
           conta_cpf_cnpj: string | null
@@ -4719,6 +4793,7 @@ export type Database = {
           ultimo_erro: string | null
           ultimo_evento_em: string | null
           updated_at: string
+          vencimento_dias: number
           wallet_id: string | null
           webhook_chave: string
           webhook_token_cifrado: string | null
@@ -4729,6 +4804,9 @@ export type Database = {
           api_key_cifrada?: string | null
           api_key_final?: string | null
           asaas_webhook_id?: string | null
+          auto_agendamento?: boolean
+          auto_chegada?: boolean
+          auto_finalizacao?: boolean
           clinica_id: string
           conectado_em?: string | null
           conta_cpf_cnpj?: string | null
@@ -4740,6 +4818,7 @@ export type Database = {
           ultimo_erro?: string | null
           ultimo_evento_em?: string | null
           updated_at?: string
+          vencimento_dias?: number
           wallet_id?: string | null
           webhook_chave?: string
           webhook_token_cifrado?: string | null
@@ -4749,6 +4828,9 @@ export type Database = {
           api_key_cifrada?: string | null
           api_key_final?: string | null
           asaas_webhook_id?: string | null
+          auto_agendamento?: boolean
+          auto_chegada?: boolean
+          auto_finalizacao?: boolean
           clinica_id?: string
           conectado_em?: string | null
           conta_cpf_cnpj?: string | null
@@ -4760,6 +4842,7 @@ export type Database = {
           ultimo_erro?: string | null
           ultimo_evento_em?: string | null
           updated_at?: string
+          vencimento_dias?: number
           wallet_id?: string | null
           webhook_chave?: string
           webhook_token_cifrado?: string | null
@@ -4799,6 +4882,105 @@ export type Database = {
           recebido_em?: string
         }
         Relationships: []
+      }
+      recebimento_cobrancas: {
+        Row: {
+          agendamento_id: string | null
+          ambiente: string
+          asaas_customer_id: string
+          asaas_payment_id: string
+          clinica_id: string
+          created_at: string
+          criado_por: string | null
+          enviado_whatsapp_em: string | null
+          forma_pagamento: string | null
+          id: string
+          invoice_url: string
+          lancamento_id: string | null
+          momento: string
+          paciente_id: string | null
+          pago_em: string | null
+          pix_copia_cola: string | null
+          status: string
+          updated_at: string
+          valor: number
+          vencimento: string
+        }
+        ComputedFields: never
+        Insert: {
+          agendamento_id?: string | null
+          ambiente: string
+          asaas_customer_id: string
+          asaas_payment_id: string
+          clinica_id: string
+          created_at?: string
+          criado_por?: string | null
+          enviado_whatsapp_em?: string | null
+          forma_pagamento?: string | null
+          id?: string
+          invoice_url: string
+          lancamento_id?: string | null
+          momento?: string
+          paciente_id?: string | null
+          pago_em?: string | null
+          pix_copia_cola?: string | null
+          status?: string
+          updated_at?: string
+          valor: number
+          vencimento: string
+        }
+        Update: {
+          agendamento_id?: string | null
+          ambiente?: string
+          asaas_customer_id?: string
+          asaas_payment_id?: string
+          clinica_id?: string
+          created_at?: string
+          criado_por?: string | null
+          enviado_whatsapp_em?: string | null
+          forma_pagamento?: string | null
+          id?: string
+          invoice_url?: string
+          lancamento_id?: string | null
+          momento?: string
+          paciente_id?: string | null
+          pago_em?: string | null
+          pix_copia_cola?: string | null
+          status?: string
+          updated_at?: string
+          valor?: number
+          vencimento?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recebimento_cobrancas_agendamento_id_fkey"
+            columns: ["agendamento_id"]
+            isOneToOne: false
+            referencedRelation: "agendamentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recebimento_cobrancas_lancamento_id_fkey"
+            columns: ["lancamento_id"]
+            isOneToOne: false
+            referencedRelation: "lancamentos_financeiros"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recebimento_cobrancas_paciente_id_fkey"
+            columns: ["paciente_id"]
+            isOneToOne: false
+            referencedRelation: "pacientes"
+            referencedColumns: ["paciente_id"]
+          },
+          {
+            foreignKeyName: "recebimento_cobrancas_paciente_id_fkey"
+            columns: ["paciente_id"]
+            isOneToOne: false
+            referencedRelation: "pacientes_cadastro"
+            referencedColumns: ["paciente_id"]
+          },
+        ]
       }
       receita_modelos: {
         Row: {
