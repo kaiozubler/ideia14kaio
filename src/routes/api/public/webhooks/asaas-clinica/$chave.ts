@@ -12,8 +12,10 @@ import { createFileRoute } from "@tanstack/react-router";
  * Não confundir com /api/asaas/webhook (conta do Zubler, assinaturas do app,
  * ASAAS_WEBHOOK_TOKEN).
  *
- * Fase 1: guarda o evento (deduplicado pelo id, entrega é "pelo menos uma
- * vez") e marca ultimo_evento_em. A baixa das cobranças vem na Fase 2.
+ * Guarda o evento (deduplicado pelo id, entrega é "pelo menos uma vez"),
+ * marca ultimo_evento_em e aplica o aviso à cobrança gerada pelo app
+ * (src/lib/recebimento/cobrancas.server.ts): baixa no lançamento do
+ * Faturamento quando pago, reabre em estorno/chargeback.
  */
 
 type EventoAsaas = { id?: unknown; event?: unknown; payment?: { id?: unknown } };
@@ -64,6 +66,24 @@ export const Route = createFileRoute("/api/public/webhooks/asaas-clinica/$chave"
           .from("recebimento_asaas_contas")
           .update({ ultimo_evento_em: new Date().toISOString() })
           .eq("clinica_id", conta.clinica_id);
+
+        // Fase 2: baixa/reabertura do lançamento da cobrança gerada pelo app.
+        // Idempotente; se falhar, 500 faz o Asaas reenviar o mesmo evento.
+        try {
+          const { processarEventoCobranca } = await import("@/lib/recebimento/cobrancas.server");
+          await processarEventoCobranca(db, conta.clinica_id, evento, body.payment as never);
+          await db
+            .from("recebimento_asaas_eventos")
+            .update({ processado_em: new Date().toISOString() })
+            .eq("clinica_id", conta.clinica_id)
+            .eq("evento_id", eventoId);
+        } catch (e) {
+          console.error(
+            "[asaas-clinica] falha ao processar evento:",
+            e instanceof Error ? e.message : e,
+          );
+          return new Response("Error", { status: 500 });
+        }
         return Response.json({ ok: true });
       },
     },

@@ -77,3 +77,80 @@ export function mascararDocumento(doc: string | null | undefined): string | null
   if (d.length === 14) return `${d.slice(0, 2)}.•••.•••/${d.slice(8, 12)}-${d.slice(12)}`;
   return d ? "•".repeat(d.length) : null;
 }
+
+// ---------------------------------------------------------------------------
+// Fase 2: cobranças de pacientes
+// ---------------------------------------------------------------------------
+
+export const MOMENTOS = ["manual", "agendamento", "chegada", "finalizacao"] as const;
+export type Momento = (typeof MOMENTOS)[number];
+
+/** Status do Asaas em que o paciente já pagou (cartão aprovado conta como pago). */
+export const STATUS_PAGO = ["RECEIVED", "CONFIRMED", "RECEIVED_IN_CASH", "DUNNING_RECEIVED"];
+
+/** Status em que a cobrança deixou de valer e outra pode ser gerada. */
+export const STATUS_ENCERRADO = ["DELETED", "REFUNDED"];
+
+/** Evento do webhook → status da cobrança quando o payload não traz status. */
+export const STATUS_DO_EVENTO: Record<string, string> = {
+  PAYMENT_CREATED: "PENDING",
+  PAYMENT_CONFIRMED: "CONFIRMED",
+  PAYMENT_RECEIVED: "RECEIVED",
+  PAYMENT_OVERDUE: "OVERDUE",
+  PAYMENT_DELETED: "DELETED",
+  PAYMENT_RESTORED: "PENDING",
+  PAYMENT_REFUNDED: "REFUNDED",
+  PAYMENT_RECEIVED_IN_CASH_UNDONE: "PENDING",
+  PAYMENT_CHARGEBACK_REQUESTED: "CHARGEBACK_REQUESTED",
+  PAYMENT_CHARGEBACK_DISPUTE: "CHARGEBACK_DISPUTE",
+  PAYMENT_AWAITING_CHARGEBACK_REVERSAL: "AWAITING_CHARGEBACK_REVERSAL",
+};
+
+/** Forma de pagamento do Asaas → rótulo usado no Faturamento (MEIOS do kanban). */
+export function meioDePagamento(billingType: string | null | undefined): string | null {
+  switch (billingType) {
+    case "PIX":
+      return "PIX";
+    case "CREDIT_CARD":
+      return "Cartão de crédito";
+    case "DEBIT_CARD":
+      return "Cartão de débito";
+    case "BOLETO":
+      return "Boleto";
+    default:
+      return null;
+  }
+}
+
+/** Data (AAAA-MM-DD) de Brasília somada de `dias`, para o dueDate do Asaas. */
+export function dataVencimento(dias: number, agora: Date = new Date()): string {
+  const hoje = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(agora);
+  const d = new Date(`${hoje}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + Math.max(0, Math.min(30, Math.trunc(dias) || 0)));
+  return d.toISOString().slice(0, 10);
+}
+
+/** CPF (11 dígitos, com dígitos verificadores) ou CNPJ (14) só com números, ou null. */
+export function documentoValido(doc: string | null | undefined): string | null {
+  const d = (doc || "").replace(/\D/g, "");
+  if (d.length === 14) return /^(\d)\1+$/.test(d) ? null : d;
+  if (d.length !== 11 || /^(\d)\1+$/.test(d)) return null;
+  const dv = (n: number) => {
+    let s = 0;
+    for (let i = 0; i < n; i++) s += Number(d[i]) * (n + 1 - i);
+    const r = (s * 10) % 11;
+    return r === 10 ? 0 : r;
+  };
+  return dv(9) === Number(d[9]) && dv(10) === Number(d[10]) ? d : null;
+}
+
+/** Celular brasileiro só com dígitos (DDD + número), sem o 55, para o Asaas. */
+export function celularParaAsaas(tel: string | null | undefined): string | null {
+  let d = (tel || "").replace(/\D/g, "");
+  if (d.length > 11 && d.startsWith("55")) d = d.slice(2);
+  return d.length === 10 || d.length === 11 ? d : null;
+}
+
+export function formatarReais(v: number): string {
+  return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}

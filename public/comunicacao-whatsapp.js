@@ -31,6 +31,9 @@
     { id: "clinica.endereco", rotulo: "Endereço da clínica", exemplo: "Rua XV, 100 - Centro - Blumenau/SC" },
     { id: "medico.nome", rotulo: "Nome do médico (conta)", exemplo: "Dr. João Lima" },
     { id: "documento.tipo", rotulo: "Tipo do documento enviado", exemplo: "receita" },
+    { id: "cobranca.valor", rotulo: "Valor da cobrança", exemplo: "R$ 250,00" },
+    { id: "cobranca.link", rotulo: "Link de pagamento", exemplo: "https://www.asaas.com/i/exemplo" },
+    { id: "cobranca.vencimento", rotulo: "Vencimento da cobrança", exemplo: "18/10/2026" },
   ];
 
   var FINALIDADES = {
@@ -39,6 +42,7 @@
     confirmacao_agendamento: "Confirmação de agendamento",
     lembrete_consulta: "Lembrete de consulta",
     envio_documento: "Envio de documento (receita, atestado...)",
+    teleconsulta: "Link da teleconsulta",
     retorno: "Lembrete de retorno",
     cobranca: "Cobrança",
   };
@@ -72,7 +76,9 @@
 
   var VERSOES_GRAPH = ["v21.0", "v22.0", "v23.0", "v24.0", "v25.0"];
 
-  // Pontos de partida para os modelos mais comuns de uma clínica.
+  // Pontos de partida para os modelos mais comuns de uma clínica. São os mesmos
+  // modelos padrão que o servidor envia à Meta na primeira conexão
+  // (src/lib/comunicacao/modelos-padrao.server.ts) — se mudar aqui, replique lá.
   var SUGESTOES = [
     {
       icone: "ti-calendar-check", titulo: "Confirmação de agendamento", desc: "Enviado logo após marcar a consulta.",
@@ -114,7 +120,7 @@
     {
       icone: "ti-video", titulo: "Link da teleconsulta", desc: "Envia o link da sala de vídeo.",
       modelo: {
-        nome: "link_teleconsulta", finalidade: "geral", categoria: "UTILITY",
+        nome: "link_teleconsulta", finalidade: "teleconsulta", categoria: "UTILITY",
         corpo: "Olá, {{1}}! Sua teleconsulta de {{2}} às {{3}} será por vídeo. Acesse a sala pelo link: {{4}}\n\nRecomendamos entrar 5 minutos antes.",
         variaveis: { "1": "paciente.primeiro_nome", "2": "consulta.data", "3": "consulta.hora", "4": "consulta.link_video" },
       },
@@ -126,6 +132,14 @@
         corpo: "Olá, {{1}}! Está chegando a data do seu retorno com {{2}}. Quer que a gente agende um horário para você?",
         variaveis: { "1": "paciente.primeiro_nome", "2": "medico.nome" },
         botoes: [{ tipo: "QUICK_REPLY", texto: "Quero agendar" }],
+      },
+    },
+    {
+      icone: "ti-cash", titulo: "Link de pagamento", desc: "Envia o link de pagamento (PIX, cartão ou boleto).",
+      modelo: {
+        nome: "link_pagamento", finalidade: "cobranca", categoria: "UTILITY",
+        corpo: "Olá, {{1}}! Segue o link para pagamento do seu atendimento na {{2}}, no valor de {{3}} (vencimento {{4}}):\n{{5}}\n\nVocê pode pagar por PIX, cartão ou boleto.",
+        variaveis: { "1": "paciente.primeiro_nome", "2": "clinica.nome", "3": "cobranca.valor", "4": "cobranca.vencimento", "5": "cobranca.link" },
       },
     },
   ];
@@ -142,6 +156,8 @@
     guiaAberto: null,
     ocupado: null,
     userId: null,
+    parceiro: null, // cadastro integrado pelo App do MediCopilot (/api/comunicacao/conexao-meta)
+    mostrarManual: false,
   };
   var E = null; // estado do editor de modelo
 
@@ -297,8 +313,10 @@
         api("/api/comunicacao/conexao", null, "GET"),
         sb.from("comunicacao_whatsapp_modelos").select("*").eq("id_medico", S.userId).order("created_at", { ascending: false }),
         sb.from("comunicacao_whatsapp_automacoes").select("*").eq("id_medico", S.userId).maybeSingle(),
+        api("/api/comunicacao/conexao-meta", null, "GET").catch(function () { return { disponivel: false }; }),
       ]);
       S.conexao = res[0];
+      S.parceiro = res[3];
       if (res[1].error) throw new Error(res[1].error.message);
       S.modelos = res[1].data || [];
       S.automacoes = res[2].data || null;
@@ -313,6 +331,14 @@
   async function recarregarModelos() {
     var r = await sbClient().from("comunicacao_whatsapp_modelos").select("*").eq("id_medico", S.userId).order("created_at", { ascending: false });
     if (!r.error) S.modelos = r.data || [];
+  }
+
+  // Depois da primeira conexão o servidor cria os modelos padrão e
+  // pré-seleciona os das automações.
+  async function recarregarModelosEAutomacoes() {
+    await recarregarModelos();
+    var a = await sbClient().from("comunicacao_whatsapp_automacoes").select("*").eq("id_medico", S.userId).maybeSingle();
+    if (!a.error) S.automacoes = a.data || null;
   }
 
   // ---------------------------------------------------------------------------
@@ -509,7 +535,172 @@
         (c.status !== "conectado" ? '<span class="wp-nota" style="margin:0">Teste a conexão antes de assinar.</span>' : "") +
         "</div></div>";
 
-    return statusConexao() + guia() + credenciais + webhook;
+    var p = S.parceiro || {};
+    if (!p.disponivel) return statusConexao() + guia() + credenciais + webhook;
+    // Com o cadastro integrado disponível, o modo manual vira opção avançada:
+    // só aparece para quem já está nele ou pede explicitamente.
+    var manualAtivo = c.configurado && c.modo !== "parceiro" && c.status !== "desconectado";
+    var manual = manualAtivo || S.mostrarManual
+      ? '<p class="wp-nota" style="margin:18px 0 8px"><b>Conexão manual (App próprio da clínica):</b> a clínica administra o App na Meta e paga as mensagens direto à Meta.' +
+        (manualAtivo ? "" : ' <a href="#" onclick="WPA.alternarManual();return false">Ocultar</a>') + "</p>" +
+        guia() + credenciais + webhook
+      : '<p class="wp-nota" style="margin:14px 0 0">Prefere usar um App próprio na Meta? <a href="#" onclick="WPA.alternarManual();return false">Conexão manual (avançado)</a></p>';
+    return statusConexao() + painelParceiro() + manual;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Cadastro integrado da Meta (Embedded Signup) pelo App do MediCopilot
+  // ---------------------------------------------------------------------------
+
+  // Coexistência: o número continua no app WhatsApp Business do celular.
+  function painelCelular(c, ocupado) {
+    if (!c.coexistencia) return "";
+    var prazo = c.coexistencia_conectada_em ? new Date(c.coexistencia_conectada_em).getTime() + 864e5 : 0;
+    var noPrazo = Date.now() < prazo;
+    var hist = {
+      pendente: "aguardando o pedido",
+      em_andamento: "importando" + (c.historico_progresso != null ? " (" + c.historico_progresso + "%)" : "") + "…",
+      concluido: "importadas",
+      recusado: "a clínica optou por não compartilhar no celular",
+      erro: "não importadas" + (c.historico_erro ? " — " + esc(c.historico_erro) : ""),
+    }[c.historico_status] || "—";
+    var podeRepetir = noPrazo && (c.historico_status === "erro" || c.historico_status === "pendente");
+    return (
+      '<div class="wp-nota" style="margin-top:10px"><b><i class="ti ti-device-mobile"></i> Junto com o app do celular.</b> ' +
+      "A recepção continua usando o WhatsApp Business no celular; as mensagens enviadas por lá também aparecem em Conversas.<br>" +
+      "Conversas anteriores: " + hist + "<br>" +
+      "Contatos do celular: " + (c.contatos_sincronizados_em ? "importados em " + fmtData(c.contatos_sincronizados_em) : "aguardando") +
+      "</div>" +
+      (podeRepetir
+        ? '<div class="wp-acoes" style="margin-top:10px"><button class="wp-btn" onclick="WPA.importarCelular()" ' + ocupado + '><i class="ti ti-download"></i> ' +
+          (S.ocupado === "importar" ? "Pedindo…" : "Importar do celular") + "</button>" +
+          '<span class="wp-nota" style="margin:0">Disponível até ' + fmtData(new Date(prazo).toISOString()) + ".</span></div>"
+        : "")
+    );
+  }
+
+  async function importarCelular() {
+    S.ocupado = "importar";
+    render();
+    try {
+      await api("/api/comunicacao/conexao-acao", { acao: "importar_celular" });
+      S.conexao = await api("/api/comunicacao/conexao", null, "GET");
+      S.ocupado = null;
+      avisar("Importação pedida. Contatos e conversas chegam aos poucos em Conversas.");
+    } catch (e) {
+      S.ocupado = null;
+      avisar(e.message, "erro");
+    }
+  }
+
+  function painelParceiro() {
+    var c = S.conexao || {};
+    var p = S.parceiro || {};
+    var ocupado = S.ocupado ? "disabled" : "";
+    var pagamento = p.pagamento_centralizado
+      ? "As mensagens são cobradas pelo MediCopilot: não é preciso cadastrar cartão na Meta."
+      : "Depois de conectar, a Meta pede uma forma de pagamento no Gerenciador do WhatsApp.";
+    if (c.configurado && c.modo === "parceiro" && c.status !== "desconectado") {
+      return (
+        '<div class="wp-panel"><p class="wp-secao-titulo"><i class="ti ti-circle-check"></i> Conectado pelo MediCopilot</p>' +
+        '<p class="wp-nota">Nada a configurar na Meta: o webhook e o token são gerenciados pelo MediCopilot. ' + pagamento + "</p>" +
+        painelCelular(c, ocupado) +
+        '<div class="wp-acoes" style="margin-top:14px">' +
+        '<button class="wp-btn" onclick="WPA.conectarMeta(' + (c.coexistencia ? "true" : "false") + ')" ' + ocupado + '><i class="ti ti-refresh"></i> Reconectar ou trocar número</button>' +
+        (c.coexistencia ? "" : '<button class="wp-btn" onclick="WPA.abrirRegistro()" ' + ocupado + '><i class="ti ti-certificate"></i> Registrar número (PIN)</button>') +
+        '<button class="wp-btn danger" onclick="WPA.desconectar()" ' + ocupado + '><i class="ti ti-plug-x"></i> Desconectar</button>' +
+        "</div></div>"
+      );
+    }
+    return (
+      '<div class="wp-panel"><p class="wp-secao-titulo"><i class="ti ti-brand-whatsapp"></i> Conectar o WhatsApp da clínica</p>' +
+      '<p class="wp-nota">Uma janela da Meta abre aqui mesmo: entre com o Facebook da clínica, escolha ou crie a conta do WhatsApp Business e confirme o número por SMS ou ligação. ' + pagamento + "</p>" +
+      '<div class="wp-acoes" style="margin-top:14px">' +
+      '<button class="wp-btn wa" onclick="WPA.conectarMeta(false)" ' + ocupado + '><i class="ti ti-brand-whatsapp"></i> ' +
+      (S.ocupado === "meta" ? "Conectando…" : "Conectar WhatsApp") + "</button>" +
+      '<button class="wp-btn" onclick="WPA.conectarMeta(true)" ' + ocupado + '><i class="ti ti-device-mobile"></i> Já uso o WhatsApp Business no celular</button>' +
+      "</div>" +
+      '<p class="wp-nota">Use um número novo no primeiro botão. No segundo, o número continua funcionando no app do celular junto com o MediCopilot.</p>' +
+      "</div>"
+    );
+  }
+
+  var fbSdk = null;
+  function carregarSdkFacebook(p) {
+    if (fbSdk) return fbSdk;
+    fbSdk = new Promise(function (resolve, reject) {
+      window.fbAsyncInit = function () {
+        window.FB.init({ appId: p.app_id, autoLogAppEvents: true, xfbml: false, version: p.graph_api_version || "v23.0" });
+        resolve(window.FB);
+      };
+      var s = document.createElement("script");
+      s.src = "https://connect.facebook.net/pt_BR/sdk.js";
+      s.async = true;
+      s.defer = true;
+      s.crossOrigin = "anonymous";
+      s.onerror = function () { fbSdk = null; reject(new Error("Não foi possível carregar a janela da Meta. Verifique bloqueadores de anúncio e tente de novo.")); };
+      document.head.appendChild(s);
+    });
+    return fbSdk;
+  }
+
+  async function conectarMeta(coexistencia) {
+    var p = S.parceiro || {};
+    if (!p.disponivel) return;
+    S.ocupado = "meta";
+    render();
+    var sessao = null;
+    var ouvinte = function (ev) {
+      try {
+        if (!/(^|\.)facebook\.com$/.test(new URL(ev.origin).hostname)) return;
+        var d = typeof ev.data === "string" ? JSON.parse(ev.data) : ev.data;
+        if (d && d.type === "WA_EMBEDDED_SIGNUP") sessao = d;
+      } catch (_e) { /* mensagens que não são do cadastro */ }
+    };
+    window.addEventListener("message", ouvinte);
+    try {
+      var FB = await carregarSdkFacebook(p);
+      var extras = { setup: p.solution_id ? { solutionID: p.solution_id } : {}, sessionInfoVersion: "3" };
+      if (coexistencia) extras.featureType = "whatsapp_business_app_onboarding";
+      var code = await new Promise(function (resolve) {
+        FB.login(function (r) { resolve(r && r.authResponse ? r.authResponse.code : null); }, {
+          config_id: p.config_id,
+          response_type: "code",
+          override_default_response_type: true,
+          extras: extras,
+        });
+      });
+      // A informação da conta chega por postMessage, às vezes depois do callback.
+      for (var i = 0; i < 20 && !(sessao && sessao.event !== "CANCEL" && sessao.data && sessao.data.waba_id); i++) {
+        if (sessao && sessao.event === "CANCEL") break;
+        await new Promise(function (r) { setTimeout(r, 250); });
+      }
+      if (!code || !sessao || sessao.event === "CANCEL" || !sessao.data || !sessao.data.waba_id) {
+        throw new Error("A conexão foi cancelada antes de terminar. Clique em “Conectar WhatsApp” para tentar de novo.");
+      }
+      if (!sessao.data.phone_number_id) {
+        throw new Error("A conta foi criada, mas nenhum número foi confirmado. Abra a janela de novo e conclua a etapa do número.");
+      }
+      var r = await api("/api/comunicacao/conexao-meta", {
+        code: code,
+        waba_id: sessao.data.waba_id,
+        phone_number_id: sessao.data.phone_number_id,
+        business_id: sessao.data.business_id || null,
+        coexistencia: !!coexistencia,
+      });
+      S.conexao = await api("/api/comunicacao/conexao", null, "GET");
+      if (r.modelos_padrao) await recarregarModelosEAutomacoes();
+      S.ocupado = null;
+      S.mostrarManual = false;
+      S.guiaAberto = false;
+      avisar("WhatsApp conectado: " + (r.nome_verificado || "") + " " + (r.numero_exibicao || "") + "." +
+        (r.avisos && r.avisos.length ? " " + r.avisos.join(" ") : ""), r.avisos && r.avisos.length ? "alerta" : undefined);
+    } catch (e) {
+      S.ocupado = null;
+      avisar(e.message || String(e), "erro");
+    } finally {
+      window.removeEventListener("message", ouvinte);
+    }
   }
 
   function lerCampo(id) {
@@ -561,9 +752,11 @@
     try {
       var r = await api("/api/comunicacao/conexao-acao", { acao: "testar" });
       S.conexao = await api("/api/comunicacao/conexao", null, "GET");
+      if (r.modelos_padrao) await recarregarModelosEAutomacoes();
       S.ocupado = null;
       S.guiaAberto = false;
-      avisar("Conexão validada: " + (r.nome_verificado || "") + " " + (r.numero_exibicao || "") + ".");
+      avisar("Conexão validada: " + (r.nome_verificado || "") + " " + (r.numero_exibicao || "") + "." +
+        (r.avisos && r.avisos.length ? " " + r.avisos.join(" ") : ""));
     } catch (e) {
       S.conexao = await api("/api/comunicacao/conexao", null, "GET").catch(function () { return S.conexao; });
       S.ocupado = null;
@@ -644,7 +837,7 @@
       '<div class="wp-panel"><div class="wp-secao-head"><p class="wp-secao-titulo"><i class="ti ti-template"></i> Modelos de mensagem</p><div class="wp-acoes">' +
       '<button class="wp-btn sm" onclick="WPA.sincronizar()" ' + (!conectado || S.ocupado ? "disabled" : "") + '><i class="ti ti-refresh"></i> ' + (S.ocupado === "sincronizar" ? "Sincronizando…" : "Sincronizar com a Meta") + "</button>" +
       '<button class="wp-btn primary sm" onclick="WPA.novoModelo()"><i class="ti ti-plus"></i> Novo modelo</button></div></div>' +
-      '<p class="wp-nota" style="margin:-4px 0 12px">Modelos são mensagens pré-aprovadas pela Meta, obrigatórias para chamar o paciente fora da janela de 24h, lembrar consultas e enviar documentos. A análise costuma levar de minutos a algumas horas; o status é atualizado automaticamente pelo webhook.</p>' +
+      '<p class="wp-nota" style="margin:-4px 0 12px">Modelos são mensagens pré-aprovadas pela Meta, obrigatórias para chamar o paciente fora da janela de 24h, lembrar consultas e enviar documentos. Ao conectar o primeiro número, o MediCopilot envia para aprovação um modelo padrão para cada ação do sistema; você pode editá-los ou criar os seus. A análise costuma levar de minutos a algumas horas; o status é atualizado automaticamente pelo webhook.</p>' +
       '<div class="wp-filtros">' + filtros.map(function (f) {
         return '<button class="wp-filtro' + (S.filtro === f[0] ? " ativo" : "") + '" onclick="WPA.filtro(\'' + f[0] + "')\">" + f[1] + "</button>";
       }).join("") + "</div>";
@@ -668,6 +861,7 @@
     return (
       '<div class="wp-modelo"><div class="wp-modelo-top"><div class="wp-modelo-nome">' + esc(m.nome) + "</div>" + badgeStatusModelo(m.status) + "</div>" +
       '<div class="wp-modelo-meta"><span class="wp-badge ' + (m.categoria === "MARKETING" ? "roxo" : "azul") + '">' + esc((CATEGORIAS[m.categoria] || {}).rotulo || m.categoria) + "</span>" +
+      (m.origem === "padrao" ? '<span class="wp-badge verde" title="Criado automaticamente pelo MediCopilot na conexão do número"><i class="ti ti-sparkles"></i>Padrão</span>' : "") +
       '<span class="wp-badge cinza">' + esc(m.idioma) + "</span>" +
       '<span class="wp-badge cinza">' + esc(FINALIDADES[m.finalidade] || m.finalidade) + "</span>" +
       (cab && cab !== "TEXT" ? '<span class="wp-badge cinza"><i class="ti ti-paperclip"></i>' + esc(cab.toLowerCase()) + "</span>" : "") + "</div>" +
@@ -1234,7 +1428,10 @@
       if (confirm("Gerar um novo token de verificação? Será preciso atualizar o webhook no App da Meta.")) salvarConexao({ regenerar_verify_token: true });
     },
     testar: testar,
+    conectarMeta: conectarMeta,
+    alternarManual: function () { S.mostrarManual = !S.mostrarManual; render(); },
     assinarWebhook: assinarWebhook,
+    importarCelular: importarCelular,
     desconectar: desconectar,
     abrirRegistro: abrirRegistro,
     registrar: registrar,

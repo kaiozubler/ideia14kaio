@@ -24,6 +24,7 @@ const FINALIDADES = [
   "lembrete_consulta",
   "confirmacao_agendamento",
   "envio_documento",
+  "teleconsulta",
   "retorno",
   "cobranca",
 ];

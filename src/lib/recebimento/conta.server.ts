@@ -48,7 +48,46 @@ export type LinhaConta = {
   ultimo_erro: string | null;
   conectado_em: string | null;
   ultimo_evento_em: string | null;
+  auto_agendamento?: boolean;
+  auto_chegada?: boolean;
+  auto_finalizacao?: boolean;
+  vencimento_dias?: number;
 };
+
+/** Quando o link de pagamento sai sozinho para o paciente (Fase 2). */
+export type PreferenciasEnvio = {
+  auto_agendamento: boolean;
+  auto_chegada: boolean;
+  auto_finalizacao: boolean;
+  vencimento_dias: number;
+};
+
+export function preferenciasDaConta(c: LinhaConta | null): PreferenciasEnvio {
+  return {
+    auto_agendamento: !!c?.auto_agendamento,
+    auto_chegada: !!c?.auto_chegada,
+    auto_finalizacao: !!c?.auto_finalizacao,
+    vencimento_dias: c?.vencimento_dias ?? 3,
+  };
+}
+
+/** Grava as preferências de envio (só o titular chama; a conta precisa existir). */
+export async function salvarPreferencias(db: Db, clinicaId: string, p: PreferenciasEnvio) {
+  const { data, error } = await db
+    .from("recebimento_asaas_contas")
+    .update(p)
+    .eq("clinica_id", clinicaId)
+    .select("*")
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data)
+    throw new RecebimentoError(
+      "sem_conta",
+      "Conecte a conta Asaas antes de configurar o envio.",
+      409,
+    );
+  return data as LinhaConta;
+}
 
 export class RecebimentoError extends Error {
   constructor(
@@ -99,8 +138,13 @@ export async function carregarConta(db: Db, clinicaId: string): Promise<LinhaCon
 /** O que a tela pode ver: nunca a chave nem o token, só o final da chave. */
 export function contaParaTela(c: LinhaConta | null) {
   if (!c || c.status === "desconectado")
-    return { conectado: false as const, status: c?.status ?? "desconectado" };
+    return {
+      conectado: false as const,
+      status: c?.status ?? "desconectado",
+      ...preferenciasDaConta(c),
+    };
   return {
+    ...preferenciasDaConta(c),
     conectado: c.status === "conectado",
     status: c.status,
     ambiente: c.ambiente,

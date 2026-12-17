@@ -85,3 +85,32 @@
 .sp-selo.prod{background:rgba(139,92,246,.14);color:#6d28d9}
 .sp-nota{display:flex;align-items:center;gap:6px;font-size:12px;color:#6b7280;margin:12px 0 0}
 .sp-passos{margin:0 0 14px;padding-left:18px;font-size:12.5px;color:#374151;line-height:1.6}
+
+/* ----- Envio do link de pagamento (preferências) ----- */
+.sp-envio{margin-top:14px;padding-top:14px;border-top:1px dashed rgba(148,163,184,.4);display:flex;flex-direction:column;gap:10px}
+.sp-envio h3{margin:0;font-size:13px;font-weight:700;color:#111827}
+.sp-envio p{margin:0;font-size:12px;color:#6b7280}
+.sp-envio-ops{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;font-size:12.5px;color:#374151}
+.sp-envio-ops .sp-input{width:70px}
+
+/* ----- Modal "Link de pagamento" (recebimento-cobranca.js) ----- */
+.rc-carregando{display:flex;align-items:center;gap:8px;justify-content:center;padding:30px 0;color:#6b7280;font-size:13px}
+.rc-carregando .ti-loader-2,#rc-enviar .ti-loader-2{animation:spin 1s linear infinite}
+.rc-sandbox{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#b45309;background:rgba(245,158,11,.12);border-radius:12px;padding:7px 11px;margin-bottom:12px}
+.rc-resumo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.rc-resumo div{display:flex;flex-direction:column;gap:2px;padding:9px 11px;border-radius:14px;background:rgba(16,185,129,.07);border:1px solid rgba(16,185,129,.18)}
+.rc-resumo span{font-size:11px;color:#6b7280}
+.rc-resumo b{font-size:13.5px;color:#111827;font-variant-numeric:tabular-nums}
+.rc-st{display:inline-flex;align-items:center;gap:4px}
+.rc-st.aberto{color:#b45309!important}
+.rc-st.pago{color:#047857!important}
+.rc-qr{display:flex;flex-direction:column;align-items:center;gap:6px;margin:4px 0 14px}
+.rc-qr img{width:200px;height:200px;border-radius:16px;background:#fff;padding:8px;box-shadow:0 4px 18px rgba(15,23,42,.08)}
+.rc-qr small{font-size:11.5px;color:#6b7280}
+.rc-campo{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;color:#374151;margin-bottom:10px}
+.rc-linha{display:flex;gap:6px}
+.rc-linha input{flex:1 1 auto;min-width:0;font-size:12px;padding:8px 10px;border-radius:10px;border:1px solid rgba(148,163,184,.45);background:rgba(255,255,255,.7);color:#374151}
+.rc-linha .btn{flex:0 0 auto;padding:0 10px;display:inline-flex;align-items:center;text-decoration:none}
+.rc-enviado{display:flex;align-items:center;gap:6px;font-size:12px;color:#047857;margin:2px 0 0}
+.rc-pago{display:flex;align-items:center;gap:8px;padding:14px;border-radius:14px;background:rgba(16,185,129,.12);color:#065f46;font-weight:600;font-size:13px}
+@media(max-width:560px){.rc-resumo{grid-template-columns:1fr 1fr}}

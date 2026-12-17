@@ -60,6 +60,7 @@ import { Route as ApiBryGetEnvelopeRouteImport } from './routes/api/bry/get-enve
 import { Route as ApiCidBuscarRouteImport } from './routes/api/cid/buscar'
 import { Route as ApiComunicacaoConexaoRouteImport } from './routes/api/comunicacao/conexao'
 import { Route as ApiComunicacaoConexaoAcaoRouteImport } from './routes/api/comunicacao/conexao-acao'
+import { Route as ApiComunicacaoConexaoMetaRouteImport } from './routes/api/comunicacao/conexao-meta'
 import { Route as ApiComunicacaoConfirmarAgendamentoRouteImport } from './routes/api/comunicacao/confirmar-agendamento'
 import { Route as ApiComunicacaoEnviarRouteImport } from './routes/api/comunicacao/enviar'
 import { Route as ApiComunicacaoMidiaRouteImport } from './routes/api/comunicacao/midia'
@@ -83,6 +84,7 @@ import { Route as ApiProtocolosGerarIaRouteImport } from './routes/api/protocolo
 import { Route as ApiProtocolosSincronizarRouteImport } from './routes/api/protocolos/sincronizar'
 import { Route as ApiPublicCaptacaoMovelRouteImport } from './routes/api/public/captacao-movel'
 import { Route as ApiQuestionariosGerarIaRouteImport } from './routes/api/questionarios/gerar-ia'
+import { Route as ApiRecebimentoCobrancaRouteImport } from './routes/api/recebimento/cobranca'
 import { Route as ApiRecebimentoContaRouteImport } from './routes/api/recebimento/conta'
 import { Route as ApiSignatureAuthenticateRouteImport } from './routes/api/signature/authenticate'
 import { Route as ApiSignatureCredentialRouteImport } from './routes/api/signature/credential'
@@ -121,6 +123,7 @@ import { Route as ApiPublicTermosAssinarRouteImport } from './routes/api/public/
 import { Route as ApiPublicTermosCodigoRouteImport } from './routes/api/public/termos/codigo'
 import { Route as ApiPublicTermosPublicoRouteImport } from './routes/api/public/termos/publico'
 import { Route as ApiPublicWebhooksBryRouteImport } from './routes/api/public/webhooks/bry'
+import { Route as ApiPublicWebhooksWhatsappParceiroRouteImport } from './routes/api/public/webhooks/whatsapp-parceiro'
 import { Route as ApiSignatureIntegraBryCallbackRouteImport } from './routes/api/signature/integra-bry/callback'
 import { Route as ApiSignatureIntegraBryLinkRouteImport } from './routes/api/signature/integra-bry/link'
 import { Route as ApiSignatureIntegraBryPscsRouteImport } from './routes/api/signature/integra-bry/pscs'
@@ -407,6 +410,12 @@ const ApiComunicacaoConexaoAcaoRoute =
     path: '/api/comunicacao/conexao-acao',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiComunicacaoConexaoMetaRoute =
+  ApiComunicacaoConexaoMetaRouteImport.update({
+    id: '/api/comunicacao/conexao-meta',
+    path: '/api/comunicacao/conexao-meta',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiComunicacaoConfirmarAgendamentoRoute =
   ApiComunicacaoConfirmarAgendamentoRouteImport.update({
     id: '/api/comunicacao/confirmar-agendamento',
@@ -527,6 +536,11 @@ const ApiPublicCaptacaoMovelRoute = ApiPublicCaptacaoMovelRouteImport.update({
 const ApiQuestionariosGerarIaRoute = ApiQuestionariosGerarIaRouteImport.update({
   id: '/api/questionarios/gerar-ia',
   path: '/api/questionarios/gerar-ia',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRecebimentoCobrancaRoute = ApiRecebimentoCobrancaRouteImport.update({
+  id: '/api/recebimento/cobranca',
+  path: '/api/recebimento/cobranca',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiRecebimentoContaRoute = ApiRecebimentoContaRouteImport.update({
@@ -736,6 +750,12 @@ const ApiPublicWebhooksBryRoute = ApiPublicWebhooksBryRouteImport.update({
   path: '/api/public/webhooks/bry',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicWebhooksWhatsappParceiroRoute =
+  ApiPublicWebhooksWhatsappParceiroRouteImport.update({
+    id: '/api/public/webhooks/whatsapp-parceiro',
+    path: '/api/public/webhooks/whatsapp-parceiro',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiSignatureIntegraBryCallbackRoute =
   ApiSignatureIntegraBryCallbackRouteImport.update({
     id: '/api/signature/integra-bry/callback',
@@ -899,6 +919,7 @@ export interface FileRoutesByFullPath {
   '/api/cid/buscar': typeof ApiCidBuscarRoute
   '/api/comunicacao/conexao': typeof ApiComunicacaoConexaoRoute
   '/api/comunicacao/conexao-acao': typeof ApiComunicacaoConexaoAcaoRoute
+  '/api/comunicacao/conexao-meta': typeof ApiComunicacaoConexaoMetaRoute
   '/api/comunicacao/confirmar-agendamento': typeof ApiComunicacaoConfirmarAgendamentoRoute
   '/api/comunicacao/enviar': typeof ApiComunicacaoEnviarRoute
   '/api/comunicacao/midia': typeof ApiComunicacaoMidiaRoute
@@ -922,6 +943,7 @@ export interface FileRoutesByFullPath {
   '/api/protocolos/sincronizar': typeof ApiProtocolosSincronizarRoute
   '/api/public/captacao-movel': typeof ApiPublicCaptacaoMovelRoute
   '/api/questionarios/gerar-ia': typeof ApiQuestionariosGerarIaRoute
+  '/api/recebimento/cobranca': typeof ApiRecebimentoCobrancaRoute
   '/api/recebimento/conta': typeof ApiRecebimentoContaRoute
   '/api/signature/authenticate': typeof ApiSignatureAuthenticateRoute
   '/api/signature/credential': typeof ApiSignatureCredentialRoute
@@ -960,6 +982,7 @@ export interface FileRoutesByFullPath {
   '/api/public/termos/codigo': typeof ApiPublicTermosCodigoRoute
   '/api/public/termos/publico': typeof ApiPublicTermosPublicoRoute
   '/api/public/webhooks/bry': typeof ApiPublicWebhooksBryRoute
+  '/api/public/webhooks/whatsapp-parceiro': typeof ApiPublicWebhooksWhatsappParceiroRoute
   '/api/signature/integra-bry/callback': typeof ApiSignatureIntegraBryCallbackRoute
   '/api/signature/integra-bry/link': typeof ApiSignatureIntegraBryLinkRoute
   '/api/signature/integra-bry/pscs': typeof ApiSignatureIntegraBryPscsRoute
@@ -1032,6 +1055,7 @@ export interface FileRoutesByTo {
   '/api/cid/buscar': typeof ApiCidBuscarRoute
   '/api/comunicacao/conexao': typeof ApiComunicacaoConexaoRoute
   '/api/comunicacao/conexao-acao': typeof ApiComunicacaoConexaoAcaoRoute
+  '/api/comunicacao/conexao-meta': typeof ApiComunicacaoConexaoMetaRoute
   '/api/comunicacao/confirmar-agendamento': typeof ApiComunicacaoConfirmarAgendamentoRoute
   '/api/comunicacao/enviar': typeof ApiComunicacaoEnviarRoute
   '/api/comunicacao/midia': typeof ApiComunicacaoMidiaRoute
@@ -1055,6 +1079,7 @@ export interface FileRoutesByTo {
   '/api/protocolos/sincronizar': typeof ApiProtocolosSincronizarRoute
   '/api/public/captacao-movel': typeof ApiPublicCaptacaoMovelRoute
   '/api/questionarios/gerar-ia': typeof ApiQuestionariosGerarIaRoute
+  '/api/recebimento/cobranca': typeof ApiRecebimentoCobrancaRoute
   '/api/recebimento/conta': typeof ApiRecebimentoContaRoute
   '/api/signature/authenticate': typeof ApiSignatureAuthenticateRoute
   '/api/signature/credential': typeof ApiSignatureCredentialRoute
@@ -1093,6 +1118,7 @@ export interface FileRoutesByTo {
   '/api/public/termos/codigo': typeof ApiPublicTermosCodigoRoute
   '/api/public/termos/publico': typeof ApiPublicTermosPublicoRoute
   '/api/public/webhooks/bry': typeof ApiPublicWebhooksBryRoute
+  '/api/public/webhooks/whatsapp-parceiro': typeof ApiPublicWebhooksWhatsappParceiroRoute
   '/api/signature/integra-bry/callback': typeof ApiSignatureIntegraBryCallbackRoute
   '/api/signature/integra-bry/link': typeof ApiSignatureIntegraBryLinkRoute
   '/api/signature/integra-bry/pscs': typeof ApiSignatureIntegraBryPscsRoute
@@ -1166,6 +1192,7 @@ export interface FileRoutesById {
   '/api/cid/buscar': typeof ApiCidBuscarRoute
   '/api/comunicacao/conexao': typeof ApiComunicacaoConexaoRoute
   '/api/comunicacao/conexao-acao': typeof ApiComunicacaoConexaoAcaoRoute
+  '/api/comunicacao/conexao-meta': typeof ApiComunicacaoConexaoMetaRoute
   '/api/comunicacao/confirmar-agendamento': typeof ApiComunicacaoConfirmarAgendamentoRoute
   '/api/comunicacao/enviar': typeof ApiComunicacaoEnviarRoute
   '/api/comunicacao/midia': typeof ApiComunicacaoMidiaRoute
@@ -1189,6 +1216,7 @@ export interface FileRoutesById {
   '/api/protocolos/sincronizar': typeof ApiProtocolosSincronizarRoute
   '/api/public/captacao-movel': typeof ApiPublicCaptacaoMovelRoute
   '/api/questionarios/gerar-ia': typeof ApiQuestionariosGerarIaRoute
+  '/api/recebimento/cobranca': typeof ApiRecebimentoCobrancaRoute
   '/api/recebimento/conta': typeof ApiRecebimentoContaRoute
   '/api/signature/authenticate': typeof ApiSignatureAuthenticateRoute
   '/api/signature/credential': typeof ApiSignatureCredentialRoute
@@ -1227,6 +1255,7 @@ export interface FileRoutesById {
   '/api/public/termos/codigo': typeof ApiPublicTermosCodigoRoute
   '/api/public/termos/publico': typeof ApiPublicTermosPublicoRoute
   '/api/public/webhooks/bry': typeof ApiPublicWebhooksBryRoute
+  '/api/public/webhooks/whatsapp-parceiro': typeof ApiPublicWebhooksWhatsappParceiroRoute
   '/api/signature/integra-bry/callback': typeof ApiSignatureIntegraBryCallbackRoute
   '/api/signature/integra-bry/link': typeof ApiSignatureIntegraBryLinkRoute
   '/api/signature/integra-bry/pscs': typeof ApiSignatureIntegraBryPscsRoute
@@ -1301,6 +1330,7 @@ export interface FileRouteTypes {
     | '/api/cid/buscar'
     | '/api/comunicacao/conexao'
     | '/api/comunicacao/conexao-acao'
+    | '/api/comunicacao/conexao-meta'
     | '/api/comunicacao/confirmar-agendamento'
     | '/api/comunicacao/enviar'
     | '/api/comunicacao/midia'
@@ -1324,6 +1354,7 @@ export interface FileRouteTypes {
     | '/api/protocolos/sincronizar'
     | '/api/public/captacao-movel'
     | '/api/questionarios/gerar-ia'
+    | '/api/recebimento/cobranca'
     | '/api/recebimento/conta'
     | '/api/signature/authenticate'
     | '/api/signature/credential'
@@ -1362,6 +1393,7 @@ export interface FileRouteTypes {
     | '/api/public/termos/codigo'
     | '/api/public/termos/publico'
     | '/api/public/webhooks/bry'
+    | '/api/public/webhooks/whatsapp-parceiro'
     | '/api/signature/integra-bry/callback'
     | '/api/signature/integra-bry/link'
     | '/api/signature/integra-bry/pscs'
@@ -1434,6 +1466,7 @@ export interface FileRouteTypes {
     | '/api/cid/buscar'
     | '/api/comunicacao/conexao'
     | '/api/comunicacao/conexao-acao'
+    | '/api/comunicacao/conexao-meta'
     | '/api/comunicacao/confirmar-agendamento'
     | '/api/comunicacao/enviar'
     | '/api/comunicacao/midia'
@@ -1457,6 +1490,7 @@ export interface FileRouteTypes {
     | '/api/protocolos/sincronizar'
     | '/api/public/captacao-movel'
     | '/api/questionarios/gerar-ia'
+    | '/api/recebimento/cobranca'
     | '/api/recebimento/conta'
     | '/api/signature/authenticate'
     | '/api/signature/credential'
@@ -1495,6 +1529,7 @@ export interface FileRouteTypes {
     | '/api/public/termos/codigo'
     | '/api/public/termos/publico'
     | '/api/public/webhooks/bry'
+    | '/api/public/webhooks/whatsapp-parceiro'
     | '/api/signature/integra-bry/callback'
     | '/api/signature/integra-bry/link'
     | '/api/signature/integra-bry/pscs'
@@ -1567,6 +1602,7 @@ export interface FileRouteTypes {
     | '/api/cid/buscar'
     | '/api/comunicacao/conexao'
     | '/api/comunicacao/conexao-acao'
+    | '/api/comunicacao/conexao-meta'
     | '/api/comunicacao/confirmar-agendamento'
     | '/api/comunicacao/enviar'
     | '/api/comunicacao/midia'
@@ -1590,6 +1626,7 @@ export interface FileRouteTypes {
     | '/api/protocolos/sincronizar'
     | '/api/public/captacao-movel'
     | '/api/questionarios/gerar-ia'
+    | '/api/recebimento/cobranca'
     | '/api/recebimento/conta'
     | '/api/signature/authenticate'
     | '/api/signature/credential'
@@ -1628,6 +1665,7 @@ export interface FileRouteTypes {
     | '/api/public/termos/codigo'
     | '/api/public/termos/publico'
     | '/api/public/webhooks/bry'
+    | '/api/public/webhooks/whatsapp-parceiro'
     | '/api/signature/integra-bry/callback'
     | '/api/signature/integra-bry/link'
     | '/api/signature/integra-bry/pscs'
@@ -1701,6 +1739,7 @@ export interface RootRouteChildren {
   ApiCidBuscarRoute: typeof ApiCidBuscarRoute
   ApiComunicacaoConexaoRoute: typeof ApiComunicacaoConexaoRoute
   ApiComunicacaoConexaoAcaoRoute: typeof ApiComunicacaoConexaoAcaoRoute
+  ApiComunicacaoConexaoMetaRoute: typeof ApiComunicacaoConexaoMetaRoute
   ApiComunicacaoConfirmarAgendamentoRoute: typeof ApiComunicacaoConfirmarAgendamentoRoute
   ApiComunicacaoEnviarRoute: typeof ApiComunicacaoEnviarRoute
   ApiComunicacaoMidiaRoute: typeof ApiComunicacaoMidiaRoute
@@ -1723,6 +1762,7 @@ export interface RootRouteChildren {
   ApiProtocolosSincronizarRoute: typeof ApiProtocolosSincronizarRoute
   ApiPublicCaptacaoMovelRoute: typeof ApiPublicCaptacaoMovelRoute
   ApiQuestionariosGerarIaRoute: typeof ApiQuestionariosGerarIaRoute
+  ApiRecebimentoCobrancaRoute: typeof ApiRecebimentoCobrancaRoute
   ApiRecebimentoContaRoute: typeof ApiRecebimentoContaRoute
   ApiSignatureAuthenticateRoute: typeof ApiSignatureAuthenticateRoute
   ApiSignatureCredentialRoute: typeof ApiSignatureCredentialRoute
@@ -1761,6 +1801,7 @@ export interface RootRouteChildren {
   ApiPublicTermosCodigoRoute: typeof ApiPublicTermosCodigoRoute
   ApiPublicTermosPublicoRoute: typeof ApiPublicTermosPublicoRoute
   ApiPublicWebhooksBryRoute: typeof ApiPublicWebhooksBryRoute
+  ApiPublicWebhooksWhatsappParceiroRoute: typeof ApiPublicWebhooksWhatsappParceiroRoute
   ApiSignatureIntegraBryCallbackRoute: typeof ApiSignatureIntegraBryCallbackRoute
   ApiSignatureIntegraBryLinkRoute: typeof ApiSignatureIntegraBryLinkRoute
   ApiSignatureIntegraBryPscsRoute: typeof ApiSignatureIntegraBryPscsRoute
@@ -2131,6 +2172,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiComunicacaoConexaoAcaoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/comunicacao/conexao-meta': {
+      id: '/api/comunicacao/conexao-meta'
+      path: '/api/comunicacao/conexao-meta'
+      fullPath: '/api/comunicacao/conexao-meta'
+      preLoaderRoute: typeof ApiComunicacaoConexaoMetaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/comunicacao/confirmar-agendamento': {
       id: '/api/comunicacao/confirmar-agendamento'
       path: '/api/comunicacao/confirmar-agendamento'
@@ -2290,6 +2338,13 @@ declare module '@tanstack/react-router' {
       path: '/api/questionarios/gerar-ia'
       fullPath: '/api/questionarios/gerar-ia'
       preLoaderRoute: typeof ApiQuestionariosGerarIaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/recebimento/cobranca': {
+      id: '/api/recebimento/cobranca'
+      path: '/api/recebimento/cobranca'
+      fullPath: '/api/recebimento/cobranca'
+      preLoaderRoute: typeof ApiRecebimentoCobrancaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/recebimento/conta': {
@@ -2556,6 +2611,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/webhooks/bry'
       fullPath: '/api/public/webhooks/bry'
       preLoaderRoute: typeof ApiPublicWebhooksBryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/webhooks/whatsapp-parceiro': {
+      id: '/api/public/webhooks/whatsapp-parceiro'
+      path: '/api/public/webhooks/whatsapp-parceiro'
+      fullPath: '/api/public/webhooks/whatsapp-parceiro'
+      preLoaderRoute: typeof ApiPublicWebhooksWhatsappParceiroRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/signature/integra-bry/callback': {
@@ -2853,6 +2915,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCidBuscarRoute: ApiCidBuscarRoute,
   ApiComunicacaoConexaoRoute: ApiComunicacaoConexaoRoute,
   ApiComunicacaoConexaoAcaoRoute: ApiComunicacaoConexaoAcaoRoute,
+  ApiComunicacaoConexaoMetaRoute: ApiComunicacaoConexaoMetaRoute,
   ApiComunicacaoConfirmarAgendamentoRoute:
     ApiComunicacaoConfirmarAgendamentoRoute,
   ApiComunicacaoEnviarRoute: ApiComunicacaoEnviarRoute,
@@ -2877,6 +2940,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiProtocolosSincronizarRoute: ApiProtocolosSincronizarRoute,
   ApiPublicCaptacaoMovelRoute: ApiPublicCaptacaoMovelRoute,
   ApiQuestionariosGerarIaRoute: ApiQuestionariosGerarIaRoute,
+  ApiRecebimentoCobrancaRoute: ApiRecebimentoCobrancaRoute,
   ApiRecebimentoContaRoute: ApiRecebimentoContaRoute,
   ApiSignatureAuthenticateRoute: ApiSignatureAuthenticateRoute,
   ApiSignatureCredentialRoute: ApiSignatureCredentialRoute,
@@ -2916,6 +2980,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicTermosCodigoRoute: ApiPublicTermosCodigoRoute,
   ApiPublicTermosPublicoRoute: ApiPublicTermosPublicoRoute,
   ApiPublicWebhooksBryRoute: ApiPublicWebhooksBryRoute,
+  ApiPublicWebhooksWhatsappParceiroRoute:
+    ApiPublicWebhooksWhatsappParceiroRoute,
   ApiSignatureIntegraBryCallbackRoute: ApiSignatureIntegraBryCallbackRoute,
   ApiSignatureIntegraBryLinkRoute: ApiSignatureIntegraBryLinkRoute,
   ApiSignatureIntegraBryPscsRoute: ApiSignatureIntegraBryPscsRoute,

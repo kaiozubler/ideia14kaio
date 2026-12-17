@@ -6,6 +6,8 @@ import { getUserIdFromRequest } from "@/lib/signature/requestAuth.server";
  *   { acao: "testar" }                     lê número + WABA com o token salvo e marca "conectado"/"erro"
  *   { acao: "assinar_webhook" }            POST /{waba}/subscribed_apps (faz a Meta mandar eventos ao app)
  *   { acao: "registrar_numero", pin }      POST /{phone}/register (números novos na Cloud API)
+ *   { acao: "importar_celular" }           coexistência: pede de novo contatos e conversas do
+ *                                          app do celular (só nas 24h seguintes à conexão)
  */
 export const Route = createFileRoute("/api/comunicacao/conexao-acao")({
   server: {
@@ -50,7 +52,23 @@ export const Route = createFileRoute("/api/comunicacao/conexao-acao")({
                   testado_em: new Date().toISOString(),
                 })
                 .eq("id_medico", userId);
-              return Response.json({ ok: true, ...dados });
+              // Primeiro número validado: submete os modelos padrão para aprovação.
+              const { enviarModelosPadraoNaPrimeiraConexao, avisoModelosPadrao } =
+                await import("@/lib/comunicacao/modelos-padrao.server");
+              const padrao = await enviarModelosPadraoNaPrimeiraConexao(db, {
+                ...c,
+                status: "conectado",
+              }).catch((e) => {
+                console.error("[comunicacao/conexao-acao] modelos padrão:", e);
+                return null;
+              });
+              const aviso = avisoModelosPadrao(padrao);
+              return Response.json({
+                ok: true,
+                ...dados,
+                modelos_padrao: padrao,
+                avisos: aviso ? [aviso] : [],
+              });
             } catch (e) {
               const msg = e instanceof Error ? e.message : String(e);
               await db
@@ -72,6 +90,24 @@ export const Route = createFileRoute("/api/comunicacao/conexao-acao")({
 
           if (body.acao === "registrar_numero") {
             await meta.registrarNumero(c, String(body.pin || ""));
+            return Response.json({ ok: true });
+          }
+
+          if (body.acao === "importar_celular") {
+            if (c.modo !== "parceiro" || !c.coexistencia) {
+              return Response.json(
+                {
+                  error: "sem_coexistencia",
+                  message: "Este número não foi conectado junto com o app do celular.",
+                },
+                { status: 400 },
+              );
+            }
+            const { solicitarSincronizacaoCelular } =
+              await import("@/lib/comunicacao/parceiro.server");
+            const r = await solicitarSincronizacaoCelular(db, c);
+            if (r.erro)
+              return Response.json({ error: "importacao", message: r.erro }, { status: 400 });
             return Response.json({ ok: true });
           }
 
