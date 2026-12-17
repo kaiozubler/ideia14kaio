@@ -711,11 +711,35 @@
     if (Object.keys(patch).length) await atualizarAgendamento(c, patch);
   }
 
+  // Link de pagamento enviado sozinho (Recebimento online): o servidor só age
+  // se a clínica ligou este momento em Serviços e pagamentos.
+  function linkAutomatico(momento, c) {
+    const lanc = c.lanc || (c.f && c.f.lancamento_id ? S.lanc[c.f.lancamento_id] : null);
+    if (!window.Recebimento || !lanc || lanc.pago || !(Number(lanc.valor) > 0)) return;
+    window.Recebimento.automatico(momento, { lancamentoId: lanc.id });
+  }
+
+  // "Link de pagamento": QR Code PIX + link para o paciente pagar na hora ou
+  // receber pelo WhatsApp. Agendado sem card usa o agendamento (o servidor
+  // lança o produto padrão ligado a ele).
+  function abrirLinkPagamento(c) {
+    if (!window.Recebimento) return;
+    const p = listaPacientes().find((x) => x.id === c.pacienteId) || {};
+    const base = { nome: c.nome, telefone: p.tel || p.telefone || (c.ag && c.ag.telefone) || "" };
+    const cb = cobranca(c);
+    if (c.lanc && !c.lanc.pago) return window.Recebimento.abrir(Object.assign(base, { lancamentoId: c.lanc.id }));
+    if (c.lanc && c.lanc.pago) return toast("A cobrança deste atendimento já está paga", "success");
+    if (!c.f && c.ag && cb) return window.Recebimento.abrir(Object.assign(base, { agendamentoId: c.ag.id }));
+    toast("Lance a cobrança do atendimento antes de gerar o link", "error");
+    abrirAdicionarCobranca(c);
+  }
+
   async function acaoChegada(c, opts) {
     if (!(c.f && c.f.chegada_em)) {
       await atualizarFluxo(c, { chegada_em: agoraIso() });
       await registrarPresenca(c);
       toast(c.nome.split(" ")[0] + " chegou", "success");
+      linkAutomatico("chegada", c);
     }
     if (!opts.aoEntrar) await seguir(c, "chegada");
     else render();
@@ -742,6 +766,7 @@
     await atualizarFluxo(c, patch);
     if (c.ag) await atualizarAgendamento(c, { status: "atendido" });
     if (S.atendendo === c.f.id) S.atendendo = null;
+    linkAutomatico("finalizacao", c);
     if (!opts.aoEntrar) await seguir(c, "finalizar");
     else render();
   }
@@ -986,7 +1011,10 @@
     abrirModal(
       "ak-cobrar",
       modalHtml("ak-cobrar", "ti-cash", "g-emerald", "Receber pagamento", esc(c.nome), corpo,
-        '<button class="btn" onclick="closeModal()">' + (pendencia ? "Depois" : "Cancelar") + '</button><button class="btn primary" id="akc-ok" onclick="AK.salvarCobranca()"><i class="ti ti-check"></i> Registrar recebimento</button>', 440),
+        (window.Recebimento && c.lanc && !c.lanc.pago && Number(c.lanc.valor) > 0
+          ? '<button class="btn" style="margin-right:auto" onclick="AK.linkPagamento(\'' + esc(c.key) + '\')"><i class="ti ti-qrcode"></i> Link / QR Code</button>'
+          : "") +
+        '<button class="btn" onclick="closeModal()">' + (pendencia ? "Depois" : "Cancelar") + '</button><button class="btn primary" id="akc-ok" onclick="AK.salvarCobranca()"><i class="ti ti-check"></i> Registrar recebimento</button>', 520),
     );
   }
   async function salvarCobranca() {
@@ -1552,6 +1580,8 @@
       itens.push('<button onclick="AK.extra(\'confirmado\',\'' + esc(key) + '\')"><i class="ti ti-check"></i>Marcar como confirmado</button>');
     if (acaoPermitida("cobrar"))
       itens.push('<button onclick="AK.extra(\'cobranca\',\'' + esc(key) + '\')"><i class="ti ti-receipt-2"></i>Adicionar cobrança</button>');
+    if (acaoPermitida("cobrar") && window.Recebimento && !(c.lanc && c.lanc.pago) && (c.lanc || (!c.f && c.ag && cobranca(c))))
+      itens.push('<button onclick="AK.extra(\'link\',\'' + esc(key) + '\')"><i class="ti ti-qrcode"></i>Link de pagamento / QR Code</button>');
     if (ehMedico())
       itens.push('<button onclick="AK.extra(\'detalhes\',\'' + esc(key) + '\')"><i class="ti ti-timeline"></i>Linha do tempo</button>');
     if (c.etapa.tipo !== "concluido" && acaoPermitida("reagendar"))
@@ -2001,10 +2031,15 @@
       fecharMenu();
       const c = cardPorKey(key);
       if (!c) return;
-      const run = a === "confirmado" ? marcarConfirmado : a === "falta" ? marcarFalta : a === "cobranca" ? abrirAdicionarCobranca : abrirDetalhes;
+      const run = a === "confirmado" ? marcarConfirmado : a === "falta" ? marcarFalta : a === "cobranca" ? abrirAdicionarCobranca : a === "link" ? abrirLinkPagamento : abrirDetalhes;
       Promise.resolve(run(c)).catch((e) => toast("Erro: " + (e.message || e), "error"));
     },
     encaixe: abrirEncaixe,
+    linkPagamento(key) {
+      const c = cardPorKey(key) || (S.modal && S.modal.c);
+      fecharModal();
+      if (c) abrirLinkPagamento(c);
+    },
     salvarEntrada,
     salvarCobranca,
     adicionarCobranca,

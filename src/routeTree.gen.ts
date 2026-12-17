@@ -84,6 +84,7 @@ import { Route as ApiProtocolosGerarIaRouteImport } from './routes/api/protocolo
 import { Route as ApiProtocolosSincronizarRouteImport } from './routes/api/protocolos/sincronizar'
 import { Route as ApiPublicCaptacaoMovelRouteImport } from './routes/api/public/captacao-movel'
 import { Route as ApiQuestionariosGerarIaRouteImport } from './routes/api/questionarios/gerar-ia'
+import { Route as ApiRecebimentoCobrancaRouteImport } from './routes/api/recebimento/cobranca'
 import { Route as ApiRecebimentoContaRouteImport } from './routes/api/recebimento/conta'
 import { Route as ApiSignatureAuthenticateRouteImport } from './routes/api/signature/authenticate'
 import { Route as ApiSignatureCredentialRouteImport } from './routes/api/signature/credential'
@@ -537,6 +538,11 @@ const ApiQuestionariosGerarIaRoute = ApiQuestionariosGerarIaRouteImport.update({
   path: '/api/questionarios/gerar-ia',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiRecebimentoCobrancaRoute = ApiRecebimentoCobrancaRouteImport.update({
+  id: '/api/recebimento/cobranca',
+  path: '/api/recebimento/cobranca',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiRecebimentoContaRoute = ApiRecebimentoContaRouteImport.update({
   id: '/api/recebimento/conta',
   path: '/api/recebimento/conta',
@@ -937,6 +943,7 @@ export interface FileRoutesByFullPath {
   '/api/protocolos/sincronizar': typeof ApiProtocolosSincronizarRoute
   '/api/public/captacao-movel': typeof ApiPublicCaptacaoMovelRoute
   '/api/questionarios/gerar-ia': typeof ApiQuestionariosGerarIaRoute
+  '/api/recebimento/cobranca': typeof ApiRecebimentoCobrancaRoute
   '/api/recebimento/conta': typeof ApiRecebimentoContaRoute
   '/api/signature/authenticate': typeof ApiSignatureAuthenticateRoute
   '/api/signature/credential': typeof ApiSignatureCredentialRoute
@@ -1072,6 +1079,7 @@ export interface FileRoutesByTo {
   '/api/protocolos/sincronizar': typeof ApiProtocolosSincronizarRoute
   '/api/public/captacao-movel': typeof ApiPublicCaptacaoMovelRoute
   '/api/questionarios/gerar-ia': typeof ApiQuestionariosGerarIaRoute
+  '/api/recebimento/cobranca': typeof ApiRecebimentoCobrancaRoute
   '/api/recebimento/conta': typeof ApiRecebimentoContaRoute
   '/api/signature/authenticate': typeof ApiSignatureAuthenticateRoute
   '/api/signature/credential': typeof ApiSignatureCredentialRoute
@@ -1208,6 +1216,7 @@ export interface FileRoutesById {
   '/api/protocolos/sincronizar': typeof ApiProtocolosSincronizarRoute
   '/api/public/captacao-movel': typeof ApiPublicCaptacaoMovelRoute
   '/api/questionarios/gerar-ia': typeof ApiQuestionariosGerarIaRoute
+  '/api/recebimento/cobranca': typeof ApiRecebimentoCobrancaRoute
   '/api/recebimento/conta': typeof ApiRecebimentoContaRoute
   '/api/signature/authenticate': typeof ApiSignatureAuthenticateRoute
   '/api/signature/credential': typeof ApiSignatureCredentialRoute
@@ -1345,6 +1354,7 @@ export interface FileRouteTypes {
     | '/api/protocolos/sincronizar'
     | '/api/public/captacao-movel'
     | '/api/questionarios/gerar-ia'
+    | '/api/recebimento/cobranca'
     | '/api/recebimento/conta'
     | '/api/signature/authenticate'
     | '/api/signature/credential'
@@ -1480,6 +1490,7 @@ export interface FileRouteTypes {
     | '/api/protocolos/sincronizar'
     | '/api/public/captacao-movel'
     | '/api/questionarios/gerar-ia'
+    | '/api/recebimento/cobranca'
     | '/api/recebimento/conta'
     | '/api/signature/authenticate'
     | '/api/signature/credential'
@@ -1615,6 +1626,7 @@ export interface FileRouteTypes {
     | '/api/protocolos/sincronizar'
     | '/api/public/captacao-movel'
     | '/api/questionarios/gerar-ia'
+    | '/api/recebimento/cobranca'
     | '/api/recebimento/conta'
     | '/api/signature/authenticate'
     | '/api/signature/credential'
@@ -1750,6 +1762,7 @@ export interface RootRouteChildren {
   ApiProtocolosSincronizarRoute: typeof ApiProtocolosSincronizarRoute
   ApiPublicCaptacaoMovelRoute: typeof ApiPublicCaptacaoMovelRoute
   ApiQuestionariosGerarIaRoute: typeof ApiQuestionariosGerarIaRoute
+  ApiRecebimentoCobrancaRoute: typeof ApiRecebimentoCobrancaRoute
   ApiRecebimentoContaRoute: typeof ApiRecebimentoContaRoute
   ApiSignatureAuthenticateRoute: typeof ApiSignatureAuthenticateRoute
   ApiSignatureCredentialRoute: typeof ApiSignatureCredentialRoute
@@ -2325,6 +2338,13 @@ declare module '@tanstack/react-router' {
       path: '/api/questionarios/gerar-ia'
       fullPath: '/api/questionarios/gerar-ia'
       preLoaderRoute: typeof ApiQuestionariosGerarIaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/recebimento/cobranca': {
+      id: '/api/recebimento/cobranca'
+      path: '/api/recebimento/cobranca'
+      fullPath: '/api/recebimento/cobranca'
+      preLoaderRoute: typeof ApiRecebimentoCobrancaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/recebimento/conta': {
@@ -2920,6 +2940,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiProtocolosSincronizarRoute: ApiProtocolosSincronizarRoute,
   ApiPublicCaptacaoMovelRoute: ApiPublicCaptacaoMovelRoute,
   ApiQuestionariosGerarIaRoute: ApiQuestionariosGerarIaRoute,
+  ApiRecebimentoCobrancaRoute: ApiRecebimentoCobrancaRoute,
   ApiRecebimentoContaRoute: ApiRecebimentoContaRoute,
   ApiSignatureAuthenticateRoute: ApiSignatureAuthenticateRoute,
   ApiSignatureCredentialRoute: ApiSignatureCredentialRoute,

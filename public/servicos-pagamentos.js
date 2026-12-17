@@ -256,6 +256,7 @@
       botao = '<button type="button" class="sp-btn' + (conta.conectado ? "" : " primary") + '" data-a="config-pagamento"><i class="ti ti-plug-connected"></i> ' +
         (conta.conectado ? "Gerenciar" : "Conectar Asaas") + "</button>";
     }
+    if (conta && conta.conectado) corpo += envioHtml();
     return (
       '<div class="sp-panel">' +
       '<div class="sp-titulo"><div><h2>Recebimento online</h2><p>Links de pagamento enviados ao paciente, com baixa automática.</p></div>' + botao + "</div>" +
@@ -263,6 +264,47 @@
       (conta && !conta.pode_configurar ? '<p class="sp-nota"><i class="ti ti-lock"></i> Só o titular da clínica configura o recebimento online.</p>' : "") +
       "</div>"
     );
+  }
+
+  // Quando o link de pagamento sai sozinho para o paciente pelo WhatsApp da
+  // clínica. Fora destes momentos, a recepção gera o link pelo card
+  // (Link de pagamento / QR Code) e envia ou mostra na hora.
+  function envioHtml() {
+    var dis = conta.pode_configurar ? "" : " disabled";
+    function chave(campo, rotulo) {
+      return '<label class="sp-switch"><input type="checkbox" data-a="envio" data-campo="' + campo + '"' +
+        (conta[campo] ? " checked" : "") + dis + "><span></span><em>" + rotulo + "</em></label>";
+    }
+    return (
+      '<div class="sp-envio"><h3>Envio automático do link de pagamento</h3>' +
+      "<p>O paciente recebe pelo WhatsApp da clínica o link (PIX, cartão ou boleto) do valor lançado no atendimento. Cada link é enviado uma vez só.</p>" +
+      '<div class="sp-envio-ops">' +
+      chave("auto_agendamento", "Ao agendar") +
+      chave("auto_chegada", "Na chegada do paciente") +
+      chave("auto_finalizacao", "Ao finalizar o atendimento") +
+      '<label>Vence em <input class="sp-input" type="number" min="0" max="30" data-a="envio-dias" value="' +
+      esc(conta.vencimento_dias == null ? 3 : conta.vencimento_dias) + '"' + dis + "> dias</label></div>" +
+      "<p>Ao agendar, é cobrado o produto padrão. Fora da janela de 24h do WhatsApp, o envio usa o modelo aprovado de finalidade “Cobrança” (WhatsApp dos pacientes › Modelos).</p>" +
+      "</div>"
+    );
+  }
+
+  async function salvarEnvio() {
+    if (!conta || !conta.pode_configurar) return;
+    var r = raiz();
+    var dados = { vencimento_dias: conta.vencimento_dias == null ? 3 : conta.vencimento_dias };
+    r.querySelectorAll('input[data-a="envio"]').forEach(function (el) {
+      dados[el.getAttribute("data-campo")] = el.checked;
+    });
+    var dias = r.querySelector('input[data-a="envio-dias"]');
+    if (dias) dados.vencimento_dias = Math.max(0, Math.min(30, parseInt(dias.value, 10) || 0));
+    try {
+      conta = await api("PATCH", dados);
+      toast("Envio do link de pagamento atualizado", "success");
+    } catch (e) {
+      toast(e.message || String(e), "error");
+    }
+    render();
   }
 
   function abrirConfigPagamento() {
@@ -376,8 +418,10 @@
   }
   function aoMudar(ev) {
     var el = ev.target;
-    if (!el || el.tagName !== "INPUT" || el.type !== "checkbox") return;
+    if (!el || el.tagName !== "INPUT") return;
     var a = el.getAttribute("data-a");
+    if (a === "envio" || a === "envio-dias") return salvarEnvio();
+    if (el.type !== "checkbox") return;
     if (a === "ativo" || a === "padrao") alternar(el.getAttribute("data-id"), a, el.checked);
   }
 

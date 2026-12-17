@@ -37,6 +37,9 @@ const EXEMPLOS: Record<string, string> = {
   "clinica.endereco": "Rua XV, 100 - Centro - Blumenau/SC",
   "medico.nome": "Dr. João Lima",
   "documento.tipo": "receita",
+  "cobranca.valor": "R$ 250,00",
+  "cobranca.link": "https://www.asaas.com/i/exemplo",
+  "cobranca.vencimento": "18/10/2026",
 };
 
 type ModeloPadrao = {
@@ -132,6 +135,20 @@ export const MODELOS_PADRAO: ModeloPadrao[] = [
       "Olá, {{1}}! Está chegando a data do seu retorno com {{2}}. Quer que a gente agende um horário para você?",
     variaveis: { "1": "paciente.primeiro_nome", "2": "medico.nome" },
     botoes: [{ tipo: "QUICK_REPLY", texto: "Quero agendar" }],
+  },
+  {
+    finalidade: "cobranca",
+    nome: "link_pagamento",
+    cabecalho: null,
+    corpo:
+      "Olá, {{1}}! Segue o link para pagamento do seu atendimento na {{2}}, no valor de {{3}} (vencimento {{4}}):\n{{5}}\n\nVocê pode pagar por PIX, cartão ou boleto.",
+    variaveis: {
+      "1": "paciente.primeiro_nome",
+      "2": "clinica.nome",
+      "3": "cobranca.valor",
+      "4": "cobranca.vencimento",
+      "5": "cobranca.link",
+    },
   },
 ];
 

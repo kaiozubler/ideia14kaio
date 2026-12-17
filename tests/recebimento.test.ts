@@ -3,6 +3,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  celularParaAsaas,
+  dataVencimento,
+  documentoValido,
+  meioDePagamento,
   erroFormatoChave,
   finalDaChave,
   gerarTokenWebhook,
@@ -58,4 +62,29 @@ test("documento da conta aparece mascarado", () => {
   assert.equal(mascararDocumento("123.456.789-01"), "123.•••.•••-01");
   assert.equal(mascararDocumento("12.345.678/0001-90"), "12.•••.•••/0001-90");
   assert.equal(mascararDocumento(null), null);
+});
+
+test("vencimento conta dias na data de Brasília", () => {
+  // 01:00 UTC de 16/12 ainda é 15/12 em Brasília.
+  const agora = new Date("2026-12-16T01:00:00Z");
+  assert.equal(dataVencimento(0, agora), "2026-12-15");
+  assert.equal(dataVencimento(3, agora), "2026-12-18");
+  assert.equal(dataVencimento(20, agora), "2027-01-04");
+  assert.equal(dataVencimento(99, agora), "2027-01-14");
+});
+
+test("CPF do paciente: dígitos verificadores e CNPJ", () => {
+  assert.equal(documentoValido("529.982.247-25"), "52998224725");
+  assert.equal(documentoValido("529.982.247-24"), null);
+  assert.equal(documentoValido("111.111.111-11"), null);
+  assert.equal(documentoValido("11.222.333/0001-81"), "11222333000181");
+  assert.equal(documentoValido(null), null);
+});
+
+test("celular e forma de pagamento para o Asaas/Faturamento", () => {
+  assert.equal(celularParaAsaas("+55 (47) 99999-0000"), "47999990000");
+  assert.equal(celularParaAsaas("123"), null);
+  assert.equal(meioDePagamento("PIX"), "PIX");
+  assert.equal(meioDePagamento("CREDIT_CARD"), "Cartão de crédito");
+  assert.equal(meioDePagamento("UNDEFINED"), null);
 });

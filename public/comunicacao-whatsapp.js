@@ -31,6 +31,9 @@
     { id: "clinica.endereco", rotulo: "Endereço da clínica", exemplo: "Rua XV, 100 - Centro - Blumenau/SC" },
     { id: "medico.nome", rotulo: "Nome do médico (conta)", exemplo: "Dr. João Lima" },
     { id: "documento.tipo", rotulo: "Tipo do documento enviado", exemplo: "receita" },
+    { id: "cobranca.valor", rotulo: "Valor da cobrança", exemplo: "R$ 250,00" },
+    { id: "cobranca.link", rotulo: "Link de pagamento", exemplo: "https://www.asaas.com/i/exemplo" },
+    { id: "cobranca.vencimento", rotulo: "Vencimento da cobrança", exemplo: "18/10/2026" },
   ];
 
   var FINALIDADES = {
@@ -129,6 +132,14 @@
         corpo: "Olá, {{1}}! Está chegando a data do seu retorno com {{2}}. Quer que a gente agende um horário para você?",
         variaveis: { "1": "paciente.primeiro_nome", "2": "medico.nome" },
         botoes: [{ tipo: "QUICK_REPLY", texto: "Quero agendar" }],
+      },
+    },
+    {
+      icone: "ti-cash", titulo: "Link de pagamento", desc: "Envia o link de pagamento (PIX, cartão ou boleto).",
+      modelo: {
+        nome: "link_pagamento", finalidade: "cobranca", categoria: "UTILITY",
+        corpo: "Olá, {{1}}! Segue o link para pagamento do seu atendimento na {{2}}, no valor de {{3}} (vencimento {{4}}):\n{{5}}\n\nVocê pode pagar por PIX, cartão ou boleto.",
+        variaveis: { "1": "paciente.primeiro_nome", "2": "clinica.nome", "3": "cobranca.valor", "4": "cobranca.vencimento", "5": "cobranca.link" },
       },
     },
   ];

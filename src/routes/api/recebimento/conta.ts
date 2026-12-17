@@ -8,6 +8,8 @@ import { getUserIdFromRequest } from "@/lib/signature/requestAuth.server";
  * GET:    status da conexão (nunca a chave). Titular e equipe veem.
  * POST:   { ambiente, api_key } valida a chave no Asaas, cadastra o webhook
  *         e grava cifrado. Só o titular (conta do médico), nunca a equipe.
+ * PATCH:  { auto_agendamento, auto_chegada, auto_finalizacao, vencimento_dias }
+ *         quando o link de pagamento sai sozinho para o paciente. Só o titular.
  * DELETE: desconecta (remove o webhook no Asaas e apaga a chave). Só o titular.
  */
 
@@ -118,6 +120,40 @@ export const Route = createFileRoute("/api/recebimento/conta")({
             ambiente: ambiente as "sandbox" | "production",
             baseUrl: baseUrl(request),
             emailFallback: u?.user?.email ?? null,
+          });
+          return Response.json({ ...contaParaTela(c), pode_configurar: true });
+        } catch (e) {
+          return respostaErro(e);
+        }
+      },
+
+      PATCH: async ({ request }) => {
+        const userId = await getUserIdFromRequest(request);
+        if (!userId) return Response.json({ error: "unauthorized" }, { status: 401 });
+        let body: Record<string, unknown>;
+        try {
+          body = await request.json();
+        } catch {
+          return Response.json({ error: "invalid_json" }, { status: 400 });
+        }
+        const dias = Number(body.vencimento_dias);
+        if (!Number.isInteger(dias) || dias < 0 || dias > 30) {
+          return Response.json(
+            { error: "validacao", message: "O vencimento deve ficar entre 0 e 30 dias." },
+            { status: 400 },
+          );
+        }
+        try {
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { titular } = await papelDoUsuario(userId);
+          if (!titular) return somenteTitular();
+          const { salvarPreferencias, contaParaTela } =
+            await import("@/lib/recebimento/conta.server");
+          const c = await salvarPreferencias(supabaseAdmin, userId, {
+            auto_agendamento: body.auto_agendamento === true,
+            auto_chegada: body.auto_chegada === true,
+            auto_finalizacao: body.auto_finalizacao === true,
+            vencimento_dias: dias,
           });
           return Response.json({ ...contaParaTela(c), pode_configurar: true });
         } catch (e) {

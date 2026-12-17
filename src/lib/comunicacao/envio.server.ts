@@ -47,6 +47,10 @@ export const FONTES_VARIAVEIS = [
   "clinica.endereco",
   "medico.nome",
   "documento.tipo",
+  // Preenchidas por src/lib/recebimento/cobrancas.server.ts ao enviar o link de pagamento.
+  "cobranca.valor",
+  "cobranca.link",
+  "cobranca.vencimento",
 ] as const;
 
 const TIPOS_DOCUMENTO: Record<string, string> = {
